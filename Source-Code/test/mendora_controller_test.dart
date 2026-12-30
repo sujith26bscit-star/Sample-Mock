@@ -6,12 +6,90 @@ import 'package:mendora/core/constants/user_role.dart';
 import 'package:mendora/core/utils/formatters.dart';
 import 'package:mendora/core/utils/geo_utils.dart';
 import 'package:mendora/data/models/app_notification.dart';
+import 'package:mendora/data/models/guide_comment.dart';
 import 'package:mendora/data/models/local_repair_shop.dart';
+import 'package:mendora/data/models/repair_recommendation.dart';
+import 'package:mendora/data/models/user_profile.dart';
+import 'package:mendora/data/models/work_record.dart';
 import 'package:mendora/data/services/auth_service.dart';
+import 'package:mendora/data/services/cloud_sync_service.dart';
 import 'package:mendora/data/services/local_repair_service.dart';
 import 'package:mendora/data/services/location_service.dart';
 import 'package:mendora/data/services/notification_service.dart';
+import 'package:mendora/data/services/storage_service.dart';
 import 'package:mendora/state/mendora_controller.dart';
+
+class _FakeStorageService implements StorageService {
+  @override
+  bool get isFirebaseStorageReady => true;
+
+  @override
+  Future<StorageUploadResult> uploadProfileAvatar({
+    required String userId,
+    required String localFilePath,
+  }) async {
+    return const StorageUploadResult(
+      uploadedToFirebase: true,
+      downloadUrl: 'https://firebasestorage.example/avatar.jpg',
+    );
+  }
+}
+
+class _FakeCloudSyncService implements CloudSyncService {
+  int profileSyncs = 0;
+  int favoriteSyncs = 0;
+  int learningSyncs = 0;
+
+  @override
+  bool get isFirestoreReady => true;
+
+  @override
+  Future<bool> syncUserProfile(String userId, UserProfile profile) async {
+    profileSyncs += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> syncWorkRecord(String userId, WorkRecord record) async => true;
+
+  @override
+  Future<bool> deleteWorkRecord(String userId, String recordId) async => true;
+
+  @override
+  Future<bool> syncFavorites({
+    required String userId,
+    required List<String> guideIds,
+    required List<String> shopIds,
+  }) async {
+    favoriteSyncs += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> syncGuideRating({
+    required String userId,
+    required String guideId,
+    required int stars,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> syncGuideComment(GuideComment comment) async => true;
+
+  @override
+  Future<bool> syncLearningProgress({
+    required String userId,
+    required Map<String, List<String>> completedLessons,
+    required Map<String, int> quizScores,
+    required int totalXp,
+  }) async {
+    learningSyncs += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> syncSubmittedGuide(RepairRecommendation guide) async => true;
+}
 
 class _FakeNotificationService implements NotificationService {
   final _stream = StreamController<AppNotification>.broadcast();
@@ -701,6 +779,34 @@ void main() {
         UserRole.moderator,
       );
       adminController.dispose();
+    });
+
+    test('syncs profile avatar to Storage and data to Cloud Firestore', () async {
+      final fakeSync = _FakeCloudSyncService();
+      final fakeStorage = _FakeStorageService();
+      final syncController = MendoraController(
+        cloudSyncService: fakeSync,
+        storageService: fakeStorage,
+      );
+
+      syncController.updateUserProfile(
+        name: 'Cloud Tester',
+        email: 'cloud@mendora.app',
+        phone: '+1 555 999 0000',
+        avatarPath: '/local/avatar.jpg',
+      );
+
+      final ok = await syncController.syncAllToCloud();
+      expect(ok, isTrue);
+      expect(
+        syncController.userProfile?.avatarUrl,
+        'https://firebasestorage.example/avatar.jpg',
+      );
+      expect(fakeSync.profileSyncs, 1);
+      expect(fakeSync.favoriteSyncs, 1);
+      expect(fakeSync.learningSyncs, 1);
+      expect(syncController.lastCloudSyncAt, isNotNull);
+      syncController.dispose();
     });
 
     test('resetProgress restores initial seeded state', () {

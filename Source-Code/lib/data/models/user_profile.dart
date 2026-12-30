@@ -10,6 +10,7 @@ class UserProfile {
     this.bio = '',
     this.location = '',
     this.avatarPath,
+    this.avatarUrl,
     this.avatarPresetId,
   });
 
@@ -23,6 +24,9 @@ class UserProfile {
 
   /// Local file path to a photo chosen from Gallery or Camera.
   final String? avatarPath;
+
+  /// Remote download URL after uploading to Firebase Storage.
+  final String? avatarUrl;
 
   /// Optional built-in Mendora avatar preset identifier.
   final String? avatarPresetId;
@@ -48,6 +52,8 @@ class UserProfile {
     String? location,
     String? avatarPath,
     bool clearAvatarPath = false,
+    String? avatarUrl,
+    bool clearAvatarUrl = false,
     String? avatarPresetId,
     bool clearAvatarPresetId = false,
   }) {
@@ -60,6 +66,7 @@ class UserProfile {
       bio: bio ?? this.bio,
       location: location ?? this.location,
       avatarPath: clearAvatarPath ? null : (avatarPath ?? this.avatarPath),
+      avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       avatarPresetId: clearAvatarPresetId
           ? null
           : (avatarPresetId ?? this.avatarPresetId),

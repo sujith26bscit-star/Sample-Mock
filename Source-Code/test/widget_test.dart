@@ -100,9 +100,11 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('Dark Mode'),
-      200,
+      250,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('Dark Mode'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(SwitchListTile, 'Dark Mode'));
     await tester.pumpAndSettle();
     expect(controller.isDarkMode, isTrue);

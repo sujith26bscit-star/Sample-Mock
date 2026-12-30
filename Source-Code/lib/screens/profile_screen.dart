@@ -85,6 +85,7 @@ class ProfileScreen extends StatelessWidget {
                         ProfileAvatar(
                           initials: user?.initials ?? 'M',
                           avatarPath: user?.avatarPath,
+                          avatarUrl: user?.avatarUrl,
                           avatarPresetId: user?.avatarPresetId,
                           radius: 28,
                           showEditBadge: true,
@@ -259,6 +260,87 @@ class ProfileScreen extends StatelessWidget {
                         const Divider(),
                     ],
                   ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text('Firebase Cloud Sync', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          _ServicePill(
+                            label: 'Auth',
+                            connected: controller.isFirebaseReady,
+                          ),
+                          _ServicePill(
+                            label: 'Firestore',
+                            connected: controller.isFirestoreReady,
+                          ),
+                          _ServicePill(
+                            label: 'Storage',
+                            connected: controller.isFirebaseStorageReady,
+                          ),
+                          _ServicePill(
+                            label: 'Messaging',
+                            connected: controller.isFirebaseMessagingReady,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              controller.isFirestoreReady
+                                  ? (controller.lastCloudSyncAt != null
+                                      ? 'Last synced ${Formatters.relativeDate(controller.lastCloudSyncAt!)}'
+                                      : 'Connected — ready to sync')
+                                  : 'Add google-services.json to enable live cloud sync.',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: controller.isSyncingCloud
+                                ? null
+                                : () async {
+                                    final ok =
+                                        await controller.syncAllToCloud();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            ok
+                                                ? 'All Mendora data synced to Firebase.'
+                                                : 'Offline demo mode active (connect Firebase for cloud sync).',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                            icon: controller.isSyncingCloud
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.cloud_sync_outlined, size: 17),
+                            label: const Text('Sync Now'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -543,6 +625,49 @@ class ProfileScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _ServicePill extends StatelessWidget {
+  const _ServicePill({required this.label, required this.connected});
+
+  final String label;
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: connected ? const Color(0xFFECFDF3) : colors.primaryContainer,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(
+          color: connected
+              ? const Color(0xFF067647).withValues(alpha: 0.3)
+              : colors.outline,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            connected ? Icons.check_circle_rounded : Icons.cloud_queue_rounded,
+            size: 13,
+            color: connected ? const Color(0xFF067647) : colors.primary,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: connected ? const Color(0xFF067647) : colors.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

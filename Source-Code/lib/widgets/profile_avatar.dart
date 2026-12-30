@@ -70,6 +70,7 @@ class ProfileAvatar extends StatelessWidget {
     super.key,
     required this.initials,
     this.avatarPath,
+    this.avatarUrl,
     this.avatarPresetId,
     this.radius = 28,
     this.showEditBadge = false,
@@ -79,6 +80,7 @@ class ProfileAvatar extends StatelessWidget {
 
   final String initials;
   final String? avatarPath;
+  final String? avatarUrl;
   final String? avatarPresetId;
   final double radius;
   final bool showEditBadge;
@@ -90,10 +92,21 @@ class ProfileAvatar extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final diameter = radius * 2;
     final preset = AvatarPreset.byId(avatarPresetId);
+    final hasValidUrl = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
     final hasValidPath = avatarPath != null && avatarPath!.trim().isNotEmpty;
 
     Widget avatarContent;
-    if (hasValidPath) {
+    if (hasValidUrl) {
+      avatarContent = ClipOval(
+        child: Image.network(
+          avatarUrl!,
+          width: diameter,
+          height: diameter,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallbackContent(colors, preset),
+        ),
+      );
+    } else if (hasValidPath) {
       avatarContent = ClipOval(
         child: Image.file(
           File(avatarPath!),

@@ -17,9 +17,11 @@ import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
 import '../data/seed/tutorial_seed.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/cloud_sync_service.dart';
 import '../data/services/local_repair_service.dart';
 import '../data/services/location_service.dart';
 import '../data/services/notification_service.dart';
+import '../data/services/storage_service.dart';
 
 class MendoraController extends ChangeNotifier {
   MendoraController({
@@ -28,6 +30,8 @@ class MendoraController extends ChangeNotifier {
     LocalRepairService? localRepairService,
     LocationService? locationService,
     NotificationService? notificationService,
+    CloudSyncService? cloudSyncService,
+    StorageService? storageService,
   })  : _repository = repository ?? const InMemoryMendoraRepository(),
         _authService = authService ?? FirebaseAuthService(),
         _localRepairService =
@@ -35,7 +39,10 @@ class MendoraController extends ChangeNotifier {
         _locationService =
             locationService ?? const GeolocatorLocationService(),
         _notificationService =
-            notificationService ?? FirebaseNotificationService() {
+            notificationService ?? FirebaseNotificationService(),
+        _cloudSyncService =
+            cloudSyncService ?? const FirestoreCloudSyncService(),
+        _storageService = storageService ?? const FirebaseStorageService() {
     _loadInitialData();
     _userProfile = _authService.currentUser;
     _localRepairs = _recalculateShopDistances(
@@ -54,7 +61,11 @@ class MendoraController extends ChangeNotifier {
   final LocalRepairService _localRepairService;
   final LocationService _locationService;
   final NotificationService _notificationService;
+  final CloudSyncService _cloudSyncService;
+  final StorageService _storageService;
   StreamSubscription<AppNotification>? _notificationSub;
+  DateTime? _lastCloudSyncAt;
+  bool _isSyncingCloud = false;
 
   late List<RepairTopic> _topics;
   late List<RepairRecommendation> _recommendations;
@@ -1240,6 +1251,65 @@ class MendoraController extends ChangeNotifier {
 
   bool get isFirebaseMessagingReady =>
       _notificationService.isFirebaseMessagingReady;
+
+  bool get isFirestoreReady => _cloudSyncService.isFirestoreReady;
+  bool get isFirebaseStorageReady => _storageService.isFirebaseStorageReady;
+  bool get isSyncingCloud => _isSyncingCloud;
+  DateTime? get lastCloudSyncAt => _lastCloudSyncAt;
+
+  String get _syncUserId =>
+      _userProfile?.email.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_') ?? 'guest';
+
+  Future<bool> syncAllToCloud() async {
+    _isSyncingCloud = true;
+    notifyListeners();
+
+    var syncedAny = false;
+    final user = _userProfile;
+    if (user != null) {
+      if (user.avatarPath != null && user.avatarUrl == null) {
+        final upload = await _storageService.uploadProfileAvatar(
+          userId: _syncUserId,
+          localFilePath: user.avatarPath!,
+        );
+        if (upload.uploadedToFirebase && upload.downloadUrl != null) {
+          _userProfile = user.copyWith(avatarUrl: upload.downloadUrl);
+          syncedAny = true;
+        }
+      }
+      if (await _cloudSyncService.syncUserProfile(_syncUserId, _userProfile!)) {
+        syncedAny = true;
+      }
+    }
+
+    if (await _cloudSyncService.syncFavorites(
+      userId: _syncUserId,
+      guideIds: _favoriteGuideIds.toList(),
+      shopIds: _favoriteShopIds.toList(),
+    )) {
+      syncedAny = true;
+    }
+
+    final completedMap = {
+      for (final entry in _completedLessonsByTutorial.entries)
+        entry.key: entry.value.toList(),
+    };
+    if (await _cloudSyncService.syncLearningProgress(
+      userId: _syncUserId,
+      completedLessons: completedMap,
+      quizScores: Map.of(_quizScoresByTutorial),
+      totalXp: totalXp,
+    )) {
+      syncedAny = true;
+    }
+
+    if (syncedAny) {
+      _lastCloudSyncAt = DateTime.now();
+    }
+    _isSyncingCloud = false;
+    notifyListeners();
+    return syncedAny;
+  }
 
   UserRole get currentRole => _userProfile?.role ?? UserRole.user;
 
