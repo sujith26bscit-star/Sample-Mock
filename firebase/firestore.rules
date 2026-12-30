@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : 'guest';
+    }
+
+    function isStaff() {
+      return role() == 'admin' || role() == 'moderator';
+    }
+
+    function isAdmin() {
+      return role() == 'admin';
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+
+      match /work_records/{recordId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /favorites/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /learning/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /local_repairs/{shopId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /recommendations/{guideId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    match /guides/{guideId}/ratings/{userId} {
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+
+    match /guides/{guideId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isStaff() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
+  }
+}
