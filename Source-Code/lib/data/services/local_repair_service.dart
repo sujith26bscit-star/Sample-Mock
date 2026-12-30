@@ -112,6 +112,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: 'Open until 7:30 PM',
       isOpenNow: true,
       priceRange: '\$\$',
+      latitude: 37.7795,
+      longitude: -122.4120,
     ),
     LocalRepairShop(
       id: 'shop-precision-pc',
@@ -127,6 +129,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: 'Open until 6:30 PM',
       isOpenNow: true,
       priceRange: '\$\$',
+      latitude: 37.7688,
+      longitude: -122.4325,
     ),
     LocalRepairShop(
       id: 'shop-apex-auto',
@@ -142,6 +146,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: 'Open until 8:00 PM',
       isOpenNow: true,
       priceRange: '\$\$',
+      latitude: 37.7595,
+      longitude: -122.3932,
     ),
     LocalRepairShop(
       id: 'shop-rapid-plumb',
@@ -157,6 +163,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: '24/7 Emergency Service',
       isOpenNow: true,
       priceRange: '\$\$',
+      latitude: 37.7962,
+      longitude: -122.4112,
     ),
     LocalRepairShop(
       id: 'shop-brightwire',
@@ -172,6 +180,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: 'Opens tomorrow at 8:00 AM',
       isOpenNow: false,
       priceRange: '\$\$\$',
+      latitude: 37.7782,
+      longitude: -122.3812,
     ),
     LocalRepairShop(
       id: 'shop-cellcraft',
@@ -187,6 +197,8 @@ class FirestoreLocalRepairService implements LocalRepairService {
       hours: 'Open until 9:00 PM',
       isOpenNow: true,
       priceRange: '\$',
+      latitude: 37.7618,
+      longitude: -122.4638,
     ),
   ];
 }

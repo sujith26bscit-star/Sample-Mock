@@ -306,9 +306,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Local Repair Shops',
-                              style: theme.textTheme.titleLarge,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Local Repair Shops',
+                                    style: theme.textTheme.titleLarge,
+                                  ),
+                                  Text(
+                                    'Near ${controller.currentLocation.label}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             TextButton(
                               onPressed: _openLocalRepairs,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
 import '../data/models/local_repair_shop.dart';
+import '../data/services/location_service.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/local_repair_shop_card.dart';
@@ -41,7 +42,9 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
 
   List<LocalRepairShop> _filtered(List<LocalRepairShop> shops) {
     final query = _searchController.text.trim().toLowerCase();
+    final radius = widget.controller.searchRadiusKm;
     final filtered = shops.where((shop) {
+      if (radius != null && shop.distanceKm > radius) return false;
       if (_openOnly && !shop.isOpenNow) return false;
       if (_selectedCategoryId != null &&
           !shop.categoryIds.contains(_selectedCategoryId)) {
@@ -60,6 +63,85 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
       return b.rating.compareTo(a.rating);
     });
     return filtered;
+  }
+
+  Future<void> _detectGps() async {
+    final result = await widget.controller.detectDeviceLocation();
+    if (!mounted || result.message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message!)),
+    );
+  }
+
+  Future<void> _showLocationSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        final current = widget.controller.currentLocation;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Choose Your Area', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text(
+                  'Select a neighborhood to recalculate nearby repair shop distances.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: Icon(Icons.my_location_rounded, color: colors.primary),
+                  title: const Text('Use Device GPS'),
+                  subtitle: const Text('Detect your current location automatically'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _detectGps();
+                  },
+                ),
+                const Divider(),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final preset
+                          in GeolocatorLocationService.neighborhoodPresets)
+                        ListTile(
+                          leading: Icon(
+                            current.label == preset.label && !current.isFromGps
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.location_on_outlined,
+                            color: current.label == preset.label &&
+                                    !current.isFromGps
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                          ),
+                          title: Text(preset.label),
+                          onTap: () {
+                            widget.controller.selectLocationPreset(preset);
+                            Navigator.of(sheetContext).pop();
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _logShopVisit(LocalRepairShop shop) {
@@ -138,6 +220,111 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Location selector card (GPS + neighborhood + distance radius)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: colors.primaryContainer,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        controller.currentLocation.isFromGps
+                                            ? Icons.my_location_rounded
+                                            : Icons.location_on_rounded,
+                                        size: 18,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'NEAR',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              color: colors.primary,
+                                              letterSpacing: 0.7,
+                                            ),
+                                          ),
+                                          Text(
+                                            controller.currentLocation.label,
+                                            style: theme.textTheme.titleSmall,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _showLocationSheet,
+                                      child: const Text('Change'),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Use GPS',
+                                      onPressed: controller.isDetectingLocation
+                                          ? null
+                                          : _detectGps,
+                                      icon: controller.isDetectingLocation
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Icon(
+                                              Icons.my_location_rounded,
+                                              color: colors.primary,
+                                              size: 20,
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (final radius in <double?>[
+                                        null,
+                                        1.0,
+                                        3.0,
+                                        5.0,
+                                        10.0,
+                                      ]) ...[
+                                        ChoiceChip(
+                                          label: Text(
+                                            radius == null
+                                                ? 'Any Distance'
+                                                : 'Within ${radius.toStringAsFixed(0)} km',
+                                          ),
+                                          selected: controller.searchRadiusKm ==
+                                              radius,
+                                          onSelected: (_) => controller
+                                              .setSearchRadiusKm(radius),
+                                        ),
+                                        const SizedBox(width: 8),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         // Firebase Firestore source indicator
                         Container(
                           width: double.infinity,
@@ -260,6 +447,7 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                       actionLabel: 'Reset Filters',
                       onAction: () {
                         _searchController.clear();
+                        controller.setSearchRadiusKm(null);
                         setState(() {
                           _selectedCategoryId = null;
                           _openOnly = false;

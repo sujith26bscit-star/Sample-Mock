@@ -14,6 +14,8 @@ class LocalRepairShop {
     required this.isOpenNow,
     this.isVerified = true,
     this.priceRange = '\$\$',
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -30,6 +32,33 @@ class LocalRepairShop {
   final bool isOpenNow;
   final bool isVerified;
   final String priceRange;
+  final double? latitude;
+  final double? longitude;
+
+  LocalRepairShop copyWith({
+    double? distanceKm,
+    double? latitude,
+    double? longitude,
+  }) {
+    return LocalRepairShop(
+      id: id,
+      name: name,
+      categoryIds: categoryIds,
+      specialty: specialty,
+      address: address,
+      neighborhood: neighborhood,
+      distanceKm: distanceKm ?? this.distanceKm,
+      rating: rating,
+      reviewCount: reviewCount,
+      phone: phone,
+      hours: hours,
+      isOpenNow: isOpenNow,
+      isVerified: isVerified,
+      priceRange: priceRange,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+    );
+  }
 
   factory LocalRepairShop.fromMap(String id, Map<String, dynamic> data) {
     final rawCategories = data['categoryIds'];
@@ -52,6 +81,8 @@ class LocalRepairShop {
       isOpenNow: data['isOpenNow'] == true,
       isVerified: data['isVerified'] != false,
       priceRange: (data['priceRange'] ?? '\$\$').toString(),
+      latitude: (data['latitude'] as num?)?.toDouble(),
+      longitude: (data['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -69,5 +100,7 @@ class LocalRepairShop {
         'isOpenNow': isOpenNow,
         'isVerified': isVerified,
         'priceRange': priceRange,
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
       };
 }

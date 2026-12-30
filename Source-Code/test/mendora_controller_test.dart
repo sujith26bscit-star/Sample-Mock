@@ -1,10 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mendora/core/constants/app_constants.dart';
 import 'package:mendora/core/utils/formatters.dart';
+import 'package:mendora/core/utils/geo_utils.dart';
 import 'package:mendora/data/models/local_repair_shop.dart';
 import 'package:mendora/data/services/auth_service.dart';
 import 'package:mendora/data/services/local_repair_service.dart';
+import 'package:mendora/data/services/location_service.dart';
 import 'package:mendora/state/mendora_controller.dart';
+
+class _FakeLocationService implements LocationService {
+  const _FakeLocationService(this.location);
+  final LocationSnapshot location;
+
+  @override
+  Future<LocationLookupResult> getCurrentLocation() async {
+    return LocationLookupResult(
+      succeeded: true,
+      location: location,
+      message: 'GPS updated',
+    );
+  }
+}
 
 class _FakeLocalRepairService implements LocalRepairService {
   const _FakeLocalRepairService(this.shops);
@@ -395,6 +411,36 @@ void main() {
       expect(fbController.recommendationById(addedGuide.id), isNotNull);
       expect(addedGuide.steps.length, 2);
       fbController.dispose();
+    });
+
+    test('recalculates shop distances from GPS/preset location and filters by radius', () async {
+      final zeroKm = GeoUtils.distanceKm(
+        lat1: 37.7749,
+        lng1: -122.4194,
+        lat2: 37.7749,
+        lng2: -122.4194,
+      );
+      expect(zeroKm, 0.0);
+
+      final westgate = GeolocatorLocationService.neighborhoodPresets
+          .firstWhere((p) => p.label == 'Westgate');
+      final locController = MendoraController(
+        locationService: _FakeLocationService(westgate),
+      );
+
+      // Switching to Westgate should bring CellCraft Express Repair nearest.
+      await locController.detectDeviceLocation();
+      expect(locController.currentLocation.label, 'Westgate');
+      expect(locController.localRepairs.first.name, 'CellCraft Express Repair');
+      expect(locController.localRepairs.first.distanceKm, lessThan(1.0));
+
+      locController.setSearchRadiusKm(1.0);
+      expect(
+        locController.filteredLocalRepairs
+            .every((s) => s.distanceKm <= 1.0),
+        isTrue,
+      );
+      locController.dispose();
     });
 
     test('resetProgress restores initial seeded state', () {

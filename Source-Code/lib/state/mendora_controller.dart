@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/geo_utils.dart';
 import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_step.dart';
@@ -10,24 +11,32 @@ import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/local_repair_service.dart';
+import '../data/services/location_service.dart';
 
 class MendoraController extends ChangeNotifier {
   MendoraController({
     MendoraRepository? repository,
     AuthService? authService,
     LocalRepairService? localRepairService,
+    LocationService? locationService,
   })  : _repository = repository ?? const InMemoryMendoraRepository(),
         _authService = authService ?? FirebaseAuthService(),
         _localRepairService =
-            localRepairService ?? const FirestoreLocalRepairService() {
+            localRepairService ?? const FirestoreLocalRepairService(),
+        _locationService =
+            locationService ?? const GeolocatorLocationService() {
     _loadInitialData();
     _userProfile = _authService.currentUser;
-    _localRepairs = List.of(FirestoreLocalRepairService.sampleShops);
+    _localRepairs = _recalculateShopDistances(
+      FirestoreLocalRepairService.sampleShops,
+      _currentLocation,
+    );
   }
 
   final MendoraRepository _repository;
   final AuthService _authService;
   final LocalRepairService _localRepairService;
+  final LocationService _locationService;
 
   late List<RepairTopic> _topics;
   late List<RepairRecommendation> _recommendations;
@@ -38,6 +47,10 @@ class MendoraController extends ChangeNotifier {
   bool _isLocalRepairsFromFirebase = false;
   String? _localRepairsStatusNote =
       'Firestore ready • Tap refresh to sync from local_repairs collection.';
+  LocationSnapshot _currentLocation = GeolocatorLocationService.defaultLocation;
+  double? _searchRadiusKm;
+  bool _isDetectingLocation = false;
+  String? _locationStatusNote;
 
   final Map<String, Set<String>> _completedStepsByGuide = {};
   final Map<String, Set<String>> _checkedToolsByGuide = {};
@@ -103,6 +116,10 @@ class MendoraController extends ChangeNotifier {
   bool get isLoadingLocalRepairs => _isLoadingLocalRepairs;
   bool get isLocalRepairsFromFirebase => _isLocalRepairsFromFirebase;
   String? get localRepairsStatusNote => _localRepairsStatusNote;
+  LocationSnapshot get currentLocation => _currentLocation;
+  double? get searchRadiusKm => _searchRadiusKm;
+  bool get isDetectingLocation => _isDetectingLocation;
+  String? get locationStatusNote => _locationStatusNote;
   ExperienceLevel get experienceLevel => _experienceLevel;
 
   int get completedCount =>
@@ -234,6 +251,9 @@ class MendoraController extends ChangeNotifier {
   List<LocalRepairShop> get filteredLocalRepairs {
     final query = _searchQuery.trim().toLowerCase();
     return _localRepairs.where((shop) {
+      if (_searchRadiusKm != null && shop.distanceKm > _searchRadiusKm!) {
+        return false;
+      }
       if (_categoryFilter != null &&
           !shop.categoryIds.contains(_categoryFilter)) {
         return false;
@@ -243,6 +263,55 @@ class MendoraController extends ChangeNotifier {
           shop.specialty.toLowerCase().contains(query) ||
           shop.neighborhood.toLowerCase().contains(query);
     }).toList();
+  }
+
+  List<LocalRepairShop> _recalculateShopDistances(
+    List<LocalRepairShop> shops,
+    LocationSnapshot origin,
+  ) {
+    final updated = shops.map((shop) {
+      if (shop.latitude == null || shop.longitude == null) return shop;
+      final km = GeoUtils.distanceKm(
+        lat1: origin.latitude,
+        lng1: origin.longitude,
+        lat2: shop.latitude!,
+        lng2: shop.longitude!,
+      );
+      return shop.copyWith(distanceKm: km);
+    }).toList()
+      ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    return updated;
+  }
+
+  Future<LocationLookupResult> detectDeviceLocation() async {
+    _isDetectingLocation = true;
+    notifyListeners();
+
+    final result = await _locationService.getCurrentLocation();
+    if (result.succeeded && result.location != null) {
+      _currentLocation = result.location!;
+      _localRepairs = _recalculateShopDistances(
+        _localRepairs,
+        _currentLocation,
+      );
+    }
+    _locationStatusNote = result.message;
+    _isDetectingLocation = false;
+    notifyListeners();
+    return result;
+  }
+
+  void selectLocationPreset(LocationSnapshot preset) {
+    _currentLocation = preset;
+    _locationStatusNote = 'Showing repair shops near ${preset.label}.';
+    _localRepairs = _recalculateShopDistances(_localRepairs, _currentLocation);
+    notifyListeners();
+  }
+
+  void setSearchRadiusKm(double? radiusKm) {
+    if (_searchRadiusKm == radiusKm) return;
+    _searchRadiusKm = radiusKm;
+    notifyListeners();
   }
 
   void setSearchQuery(String query) {
@@ -615,7 +684,7 @@ class MendoraController extends ChangeNotifier {
     notifyListeners();
 
     final response = await _localRepairService.fetchLocalRepairs();
-    _localRepairs = response.shops;
+    _localRepairs = _recalculateShopDistances(response.shops, _currentLocation);
     _isLocalRepairsFromFirebase = response.isFromFirebase;
     _localRepairsStatusNote = response.statusNote;
     _isLoadingLocalRepairs = false;
