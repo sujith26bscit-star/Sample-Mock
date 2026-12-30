@@ -1,68 +1,45 @@
 # Mendora
 
-**Mendora** is a clean, offline-first Flutter Android app that helps users access repair recommendations, follow topic-specific step-by-step guidance, and track completed work.
+**Mendora** is a clean, offline-ready Flutter Android application with a professional **Blue & White** Material 3 UI that helps users access repair recommendations, follow topic-specific step-by-step guidance, discover local repair shops, learn through interactive tutorials, and track completed work.
 
 ---
 
-## Features
+## Core Features
 
-- **Smart Recommendations (Home):** View prioritized repair recommendations, track completion metrics at a glance, filter by difficulty, and search across all guides.
-- **Topic-Specific Guidance:** Browse curated repair topics (`Plumbing`, `Electrical`, `Appliances`, `Carpentry & Doors`, `Walls & Paint`, `HVAC & Airflow`) with safety tips, toolkits, and common symptoms.
-- **Interactive Repair Guides:** Follow step-by-step checklists, check off required tools and materials, bookmark guides for later, and log finished repairs directly into your work history.
-- **Work Log & Tracking:** Manage `Completed`, `In Progress`, and `Saved` repairs, add custom work records, record actual duration and estimated cost saved, and keep notes on every job.
-- **Profile & Preferences:** Light/Dark mode toggle, safety reminders preference, experience level setting, lifetime repair stats, and progress reset option.
-
----
-
-## Project Structure
-
-```text
-Sample-Mock/
-├── Source-Code/                    # Flutter Android project (name: mendora)
-│   ├── android/                    # Android platform configuration (com.mendora.app)
-│   ├── lib/
-│   │   ├── main.dart               # App entry point
-│   │   ├── app.dart                # Root MaterialApp & theme wiring
-│   │   ├── core/
-│   │   │   ├── constants/          # App strings, spacing, radii, enums
-│   │   │   ├── theme/              # Light & dark Material 3 color palette and themes
-│   │   │   └── utils/              # Date, duration, and currency formatters
-│   │   ├── data/
-│   │   │   ├── models/             # Immutable domain models
-│   │   │   ├── repositories/       # Repository abstraction and in-memory implementation
-│   │   │   └── seed/               # Curated repair topics, guides, and initial work log
-│   │   ├── state/                  # ChangeNotifier controller for app-wide state
-│   │   ├── widgets/                # Reusable cards, chips, badges, empty states
-│   │   └── screens/                # Splash, shell, Home, Topics, Guide, Work Log, Profile
-│   └── test/                       # Unit and widget tests
-├── assets/                         # App screenshots and branding notes
-│   └── screenshots/
-└── apk/                            # Release APK output (reserved for final release commit)
-```
+| Area | Highlights |
+| --- | --- |
+| **Brand & Onboarding** | Animated splash screen with custom vector `MendoraLogoMark`, 3-screen onboarding tour, and dark mode support |
+| **Authentication & Security** | Registration (name, email, phone, password + strength meter), Firebase Auth login, 3-step email-verified forgot password, editable profile with photo/avatar picker, and RBAC Admin login (2FA PIN + 60s lockout) |
+| **Repair Categories** | **Mobile**, **Laptop**, **Vehicle**, **Electrical**, **Plumbing**, Appliances, Carpentry & Doors, Walls & Paint, and HVAC & Airflow (16 detailed step-by-step guides) |
+| **Search & Diagnostics** | Deep search (titles, tools, steps, symptoms), popular search chips, category/difficulty filters, and a symptom-based Quick Diagnostic Finder |
+| **Local Repair Shops** | Cloud Firestore `local_repairs` integration, `geolocator` GPS distance calculation, neighborhood presets, radius filters, `Open Now` / `24/7` filters, ratings, and visit logging |
+| **Community Engagement** | Submit new local shop or DIY guide recommendations, save Favorites (Guides & Shops), like guides, post comments & nested replies, and submit 5-star ratings |
+| **Learning & Tracking** | Tutorials & Learning Hub with expandable lessons and quizzes, XP & skill ranks (`Apprentice` → `Master Technician`), milestone badges, topic mastery breakdown, Work Log with savings chart, export summary, and seasonal maintenance checklist |
+| **Real-Time Alerts & Admin** | Firebase Cloud Messaging inbox (`mendora_repairs`) with unread badge, and 3-tab Admin Dashboard (`Overview`, `Users`, `Catalog`) with analytics and audit log |
 
 ---
 
-## Getting Started
+## Firebase Integration
 
-### Prerequisites
+All four Firebase SDKs are integrated with safe offline fallback when `google-services.json` is not yet configured:
 
-- Flutter SDK `3.50+` (Dart `3.14+`)
-- Android SDK & JDK 17 (for building Android APKs)
+- **Authentication** (`firebase_auth`)
+- **Cloud Firestore** (`cloud_firestore`) — see [firestore_schema.md](Source-Code/lib/data/services/firestore_schema.md)
+- **Storage** (`firebase_storage`)
+- **Cloud Messaging** (`firebase_messaging`)
 
-### Run Locally
+See [firebase_setup.md](Source-Code/lib/data/services/firebase_setup.md) and security rules under [firebase/](firebase/).
+
+---
+
+## Development & Verification
 
 ```powershell
 cd Source-Code
 flutter pub get
 flutter analyze
 flutter test
-flutter run
-```
-
-### Build Release APK
-
-```powershell
-cd Source-Code
 flutter build apk --release
-Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\mendora-1.0.0.apk
 ```
+
+For architecture notes, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). For release history, see [CHANGELOG.md](CHANGELOG.md).
