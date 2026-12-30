@@ -84,6 +84,7 @@ class MendoraController extends ChangeNotifier {
   final Map<String, int> _quizScoresByTutorial = {};
   final List<AppNotification> _notifications = [];
   final List<AdminAuditEvent> _auditLog = [];
+  final List<ManagedUser> _managedUsers = [];
   bool _pushNotificationsEnabled = true;
 
   String _searchQuery = '';
@@ -112,6 +113,7 @@ class MendoraController extends ChangeNotifier {
     _quizScoresByTutorial.clear();
     _seedEngagementData();
     _seedNotifications();
+    _seedManagedUsers();
 
     // Sync initial step progress and favorites with seeded work records.
     for (final record in _workRecords) {
@@ -1246,6 +1248,143 @@ class MendoraController extends ChangeNotifier {
   bool get isAdminLockedOut => _authService.isAdminLockedOut;
 
   int get adminFailedAttempts => _authService.adminFailedAttempts;
+
+  void _seedManagedUsers() {
+    _managedUsers
+      ..clear()
+      ..addAll(const [
+        ManagedUser(
+          id: 'usr-1',
+          name: 'Elena Vance',
+          email: 'admin@mendora.app',
+          role: UserRole.admin,
+          fixesCompleted: 28,
+          isActive: true,
+          joinedLabel: 'Jan 2026',
+        ),
+        ManagedUser(
+          id: 'usr-2',
+          name: 'Priya Nair',
+          email: 'priya.nair@mendora.app',
+          role: UserRole.moderator,
+          fixesCompleted: 19,
+          isActive: true,
+          joinedLabel: 'Mar 2026',
+        ),
+        ManagedUser(
+          id: 'usr-3',
+          name: 'Alex Morgan',
+          email: 'demo@mendora.app',
+          role: UserRole.user,
+          fixesCompleted: 11,
+          isActive: true,
+          joinedLabel: 'May 2026',
+        ),
+        ManagedUser(
+          id: 'usr-4',
+          name: 'Marcus Chen',
+          email: 'marcus.c@example.com',
+          role: UserRole.user,
+          fixesCompleted: 7,
+          isActive: true,
+          joinedLabel: 'Jul 2026',
+        ),
+        ManagedUser(
+          id: 'usr-5',
+          name: 'Sofia Alvarez',
+          email: 'sofia.a@example.com',
+          role: UserRole.user,
+          fixesCompleted: 14,
+          isActive: true,
+          joinedLabel: 'Aug 2026',
+        ),
+        ManagedUser(
+          id: 'usr-6',
+          name: 'Jordan Brooks',
+          email: 'jordan.b@example.com',
+          role: UserRole.user,
+          fixesCompleted: 3,
+          isActive: false,
+          joinedLabel: 'Oct 2026',
+        ),
+      ]);
+  }
+
+  List<ManagedUser> get managedUsers => List.unmodifiable(_managedUsers);
+
+  int get totalUsersCount => _managedUsers.length;
+  int get activeUsersCount => _managedUsers.where((u) => u.isActive).length;
+  int get suspendedUsersCount => _managedUsers.where((u) => !u.isActive).length;
+  int get moderatorAndAdminCount => _managedUsers
+      .where((u) => u.role == UserRole.admin || u.role == UserRole.moderator)
+      .length;
+
+  int get verifiedShopsCount => _localRepairs.where((s) => s.isVerified).length;
+  int get unverifiedShopsCount =>
+      _localRepairs.where((s) => !s.isVerified).length;
+
+  double get averageGuideRatingAll {
+    if (_recommendations.isEmpty) return 0;
+    final sum = _recommendations.fold(
+      0.0,
+      (acc, r) => acc + guideAverageRating(r.id),
+    );
+    return sum / _recommendations.length;
+  }
+
+  int get totalCommunityLikes => _recommendations.fold(
+        0,
+        (acc, r) => acc + guideLikeCount(r.id),
+      );
+
+  int get totalCommunityComments => _recommendations.fold(
+        0,
+        (acc, r) => acc + totalCommentCountForGuide(r.id),
+      );
+
+  Map<RepairDifficulty, int> get recommendationsByDifficulty {
+    return {
+      for (final d in RepairDifficulty.values)
+        d: _recommendations.where((r) => r.difficulty == d).length,
+    };
+  }
+
+  List<({String label, int guides, int shops})> get recommendationsByCategory {
+    return _topics.map((topic) {
+      final guideCount =
+          _recommendations.where((r) => r.topicId == topic.id).length;
+      final shopCount = _localRepairs
+          .where((s) => s.categoryIds.contains(topic.id))
+          .length;
+      return (label: topic.name, guides: guideCount, shops: shopCount);
+    }).toList();
+  }
+
+  bool toggleManagedUserActive(String userId) {
+    if (!currentRole.canManageCatalog) return false;
+    final idx = _managedUsers.indexWhere((u) => u.id == userId);
+    if (idx == -1) return false;
+    final target = _managedUsers[idx];
+    final nextActive = !target.isActive;
+    _managedUsers[idx] = target.copyWith(isActive: nextActive);
+    _logAudit(
+      '${nextActive ? 'Reactivated' : 'Suspended'} user ${target.email}',
+      isWarning: !nextActive,
+    );
+    notifyListeners();
+    return true;
+  }
+
+  bool updateManagedUserRole(String userId, UserRole newRole) {
+    if (!currentRole.canManageCatalog) return false;
+    final idx = _managedUsers.indexWhere((u) => u.id == userId);
+    if (idx == -1) return false;
+    final target = _managedUsers[idx];
+    _managedUsers[idx] = target.copyWith(role: newRole);
+    _logAudit('Changed role for ${target.email} to ${newRole.label}');
+    notifyListeners();
+    return true;
+  }
 
   List<AdminAuditEvent> get auditLog => List.unmodifiable(_auditLog);
 

@@ -36,3 +36,35 @@ class AdminAuditEvent {
   final DateTime timestamp;
   final bool isWarning;
 }
+
+class ManagedUser {
+  const ManagedUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.role,
+    required this.fixesCompleted,
+    required this.isActive,
+    required this.joinedLabel,
+  });
+
+  final String id;
+  final String name;
+  final String email;
+  final UserRole role;
+  final int fixesCompleted;
+  final bool isActive;
+  final String joinedLabel;
+
+  ManagedUser copyWith({UserRole? role, bool? isActive}) {
+    return ManagedUser(
+      id: id,
+      name: name,
+      email: email,
+      role: role ?? this.role,
+      fixesCompleted: fixesCompleted,
+      isActive: isActive ?? this.isActive,
+      joinedLabel: joinedLabel,
+    );
+  }
+}

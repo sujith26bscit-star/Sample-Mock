@@ -668,6 +668,41 @@ void main() {
       fresh.dispose();
     });
 
+    test('computes admin user and recommendation analytics with RBAC mutations', () async {
+      final adminController = MendoraController();
+      expect(adminController.totalUsersCount, 6);
+      expect(adminController.activeUsersCount, 5);
+      expect(adminController.suspendedUsersCount, 1);
+      expect(adminController.recommendationsByCategory.length, 9);
+      expect(adminController.averageGuideRatingAll, greaterThan(4.0));
+
+      // Standard user cannot suspend users or change roles.
+      expect(adminController.toggleManagedUserActive('usr-4'), isFalse);
+      expect(
+        adminController.updateManagedUserRole('usr-4', UserRole.moderator),
+        isFalse,
+      );
+
+      final auth = await adminController.signInAsAdmin(
+        email: FirebaseAuthService.demoAdminEmail,
+        password: FirebaseAuthService.demoAdminPassword,
+        securityPin: FirebaseAuthService.demoAdminPin,
+      );
+      expect(auth.success, isTrue);
+
+      expect(adminController.toggleManagedUserActive('usr-4'), isTrue);
+      expect(adminController.suspendedUsersCount, 2);
+      expect(
+        adminController.updateManagedUserRole('usr-4', UserRole.moderator),
+        isTrue,
+      );
+      expect(
+        adminController.managedUsers.firstWhere((u) => u.id == 'usr-4').role,
+        UserRole.moderator,
+      );
+      adminController.dispose();
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',
