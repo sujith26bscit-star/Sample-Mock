@@ -9,25 +9,69 @@ import '../models/work_record.dart';
 abstract final class SeedData {
   static const List<RepairTopic> topics = [
     RepairTopic(
-      id: 'plumbing',
-      name: 'Plumbing',
-      subtitle: 'Faucets, drains, toilets & leaks',
+      id: 'mobile',
+      name: 'Mobile',
+      subtitle: 'Screens, batteries, ports & audio',
       overview:
-          'Diagnose everyday water leaks, restore proper flow, and swap worn seals before minor drips become costly damage.',
-      icon: Icons.water_drop_rounded,
+          'Troubleshoot phone battery drain, charging port lint, muffled speakers, and cracked protectors safely at home.',
+      icon: Icons.smartphone_rounded,
       accentColor: Color(0xFF155EEF),
       safetyTip:
-          'Always close the local shut-off valve and relieve water pressure before loosening any fitting.',
+          'Power off the phone before probing charging ports, and never puncture or bend a swollen lithium-ion battery.',
       essentialTools: [
-        'Adjustable wrench',
-        'Basin towel & bucket',
-        'Plumber’s tape (PTFE)',
-        'Needle-nose pliers',
+        'Wooden or plastic pick',
+        'Microfiber cloth',
+        'Isopropyl alcohol (90%+)',
+        'SIM ejector pin',
       ],
       commonSymptoms: [
-        'Dripping faucet handle or spout',
-        'Slow sink or shower drain',
-        'Toilet refilling every few minutes',
+        'Cable feels loose or stops fast-charging',
+        'Battery drops rapidly below 30%',
+        'Speaker or earpiece sounds muffled',
+      ],
+    ),
+    RepairTopic(
+      id: 'laptop',
+      name: 'Laptop',
+      subtitle: 'Thermals, fans, RAM & storage',
+      overview:
+          'Eliminate loud fan noise, thermal throttling, sluggish boot times, and dusty vents with safe preventive care.',
+      icon: Icons.laptop_mac_rounded,
+      accentColor: Color(0xFF1D4ED8),
+      safetyTip:
+          'Shut down completely, unplug the charger, and discharge static electricity before opening the bottom cover.',
+      essentialTools: [
+        'Precision Phillips screwdriver',
+        'Compressed air duster',
+        'Plastic spudger / pry tool',
+        'Anti-static wrist strap',
+      ],
+      commonSymptoms: [
+        'Laptop runs hot and fan spins loudly',
+        'Slow startup or freezing apps',
+        'Sticky keys or loose hinge screws',
+      ],
+    ),
+    RepairTopic(
+      id: 'vehicle',
+      name: 'Vehicle',
+      subtitle: 'Battery, fluids, tires & wipers',
+      overview:
+          'Handle essential roadside checks, safe battery jump-starts, fluid top-ups, and tire pressure upkeep with confidence.',
+      icon: Icons.directions_car_rounded,
+      accentColor: Color(0xFF0F3D99),
+      safetyTip:
+          'Engage the parking brake on level ground and wear eye protection and gloves whenever working under the hood.',
+      essentialTools: [
+        'Jumper cables or jump pack',
+        'Digital tire pressure gauge',
+        'Clean lint-free shop rags',
+        'Safety gloves & flashlight',
+      ],
+      commonSymptoms: [
+        'Engine clicks and refuses to crank',
+        'Low tire pressure warning light',
+        'Streaking wiper blades in rain',
       ],
     ),
     RepairTopic(
@@ -50,6 +94,28 @@ abstract final class SeedData {
         'Outlet stopped working after appliance use',
         'Breaker trips repeatedly under load',
         'Light bulb flickers or buzzes',
+      ],
+    ),
+    RepairTopic(
+      id: 'plumbing',
+      name: 'Plumbing',
+      subtitle: 'Faucets, drains, toilets & leaks',
+      overview:
+          'Diagnose everyday water leaks, restore proper flow, and swap worn seals before minor drips become costly damage.',
+      icon: Icons.water_drop_rounded,
+      accentColor: Color(0xFF0284C7),
+      safetyTip:
+          'Always close the local shut-off valve and relieve water pressure before loosening any fitting.',
+      essentialTools: [
+        'Adjustable wrench',
+        'Basin towel & bucket',
+        'Plumber’s tape (PTFE)',
+        'Needle-nose pliers',
+      ],
+      commonSymptoms: [
+        'Dripping faucet handle or spout',
+        'Slow sink or shower drain',
+        'Toilet refilling every few minutes',
       ],
     ),
     RepairTopic(
@@ -143,6 +209,289 @@ abstract final class SeedData {
   ];
 
   static const List<RepairRecommendation> recommendations = [
+    RepairRecommendation(
+      id: 'rec-mobile-charging-port',
+      topicId: 'mobile',
+      title: 'Clean Charging Port & Speaker Mesh',
+      summary:
+          'Safely lift compacted pocket lint from USB-C/Lightning ports and restore crisp charging and speaker audio.',
+      difficulty: RepairDifficulty.easy,
+      safetyLevel: SafetyLevel.low,
+      estimatedMinutes: 15,
+      estimatedSavings: 55,
+      priorityScore: 95,
+      safetyNotes: [
+        'Power off the device completely before cleaning inside any port.',
+        'Never use metal needles or paperclips — use a wooden or plastic pick only.',
+      ],
+      tools: ['Wooden toothpick', 'Soft anti-static brush', 'Bright flashlight'],
+      materials: ['Microfiber cloth', 'Short blast of dry air (optional)'],
+      tags: ['mobile', 'phone', 'charging', 'speaker', 'usb-c'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Power off and inspect with a flashlight',
+          instruction:
+              'Shut the phone down and shine a light directly into the charging port to spot packed dust or fuzz along the back wall.',
+          estimatedMinutes: 3,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Loosen lint gently with a plastic/wood pick',
+          instruction:
+              'Glide the pick lightly along the outer rim avoiding the center connector pins. Pull debris outward in small strokes.',
+          tip: 'Keep pressure gentle so connector prongs remain straight.',
+          estimatedMinutes: 6,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Brush speaker grille and screen bezel',
+          instruction:
+              'Sweep a soft dry brush across the earpiece and bottom speaker slots to dislodge compacted particles.',
+          estimatedMinutes: 3,
+        ),
+        RepairStep(
+          id: 's4',
+          title: 'Power on and verify snug cable fit',
+          instruction:
+              'Plug in a known-good charger — the cable should seat flush with a crisp click and begin fast-charging immediately.',
+          estimatedMinutes: 3,
+        ),
+      ],
+    ),
+    RepairRecommendation(
+      id: 'rec-mobile-battery',
+      topicId: 'mobile',
+      title: 'Fix Rapid Phone Battery Drain',
+      summary:
+          'Audit rogue background apps, reset adaptive battery stats, and tune display power settings to regain all-day charge.',
+      difficulty: RepairDifficulty.easy,
+      safetyLevel: SafetyLevel.low,
+      estimatedMinutes: 20,
+      estimatedSavings: 85,
+      priorityScore: 90,
+      safetyNotes: [
+        'If the rear casing feels bowed or the phone gets hot while idle, seek professional battery replacement.',
+      ],
+      tools: ['Original or certified charger'],
+      materials: ['Software update check'],
+      tags: ['mobile', 'battery', 'drain', 'phone', 'power'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Inspect 24-hour battery usage breakdown',
+          instruction:
+              'Open Settings → Battery to identify apps consuming disproportionate background energy or wake locks.',
+          estimatedMinutes: 5,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Restrict background sync & location access',
+          instruction:
+              'Switch infrequently used apps to “While Using” location and disable background refresh for social/shopping apps.',
+          estimatedMinutes: 6,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Install OS updates and restart device',
+          instruction:
+              'Apply pending system patches that fix modem/battery bugs, then reboot to clear stuck background processes.',
+          estimatedMinutes: 5,
+        ),
+        RepairStep(
+          id: 's4',
+          title: 'Enable optimized charging limit',
+          instruction:
+              'Turn on Adaptive/Optimized Charging to keep battery health above 80% over the long term.',
+          estimatedMinutes: 4,
+        ),
+      ],
+    ),
+    RepairRecommendation(
+      id: 'rec-laptop-overheat',
+      topicId: 'laptop',
+      title: 'Clean Dusty Laptop Fans & Vents',
+      summary:
+          'Remove dust blankets blocking exhaust fins to drop CPU temperatures and eliminate constant loud fan noise.',
+      difficulty: RepairDifficulty.moderate,
+      safetyLevel: SafetyLevel.caution,
+      estimatedMinutes: 30,
+      estimatedSavings: 130,
+      priorityScore: 92,
+      safetyNotes: [
+        'Unplug AC power and disconnect the internal battery cable before brushing components.',
+        'Hold fan blades stationary when using compressed air so they do not over-spin.',
+      ],
+      tools: [
+        'Precision Phillips screwdriver',
+        'Plastic spudger',
+        'Compressed air can',
+      ],
+      materials: ['Soft electronics brush', 'Microfiber cloth'],
+      tags: ['laptop', 'fan', 'overheating', 'thermal', 'dust'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Shut down and prepare clean workspace',
+          instruction:
+              'Turn the laptop off fully (not sleep), unplug the charger, and place it upside down on a soft towel.',
+          estimatedMinutes: 5,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Remove base cover screws carefully',
+          instruction:
+              'Unscrew bottom panel fasteners and keep them mapped in order since some screws may vary in length.',
+          estimatedMinutes: 8,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Clear fan blades and heatsink fins',
+          instruction:
+              'Steady each fan gently with a finger and use short upright bursts of compressed air to blow dust outward.',
+          tip: 'Never tilt a compressed-air can upside down — propellant liquid can frost the board.',
+          estimatedMinutes: 10,
+        ),
+        RepairStep(
+          id: 's4',
+          title: 'Reassemble and confirm quieter airflow',
+          instruction:
+              'Snap the base cover back, tighten screws snug, boot up, and verify vents exhaust warm air freely under load.',
+          estimatedMinutes: 7,
+        ),
+      ],
+    ),
+    RepairRecommendation(
+      id: 'rec-laptop-slow-boot',
+      topicId: 'laptop',
+      title: 'Fix Slow Laptop Startup & Lag',
+      summary:
+          'Trim heavy startup programs, verify SSD health/free space, and clear thermal bottlenecks for snappier boot times.',
+      difficulty: RepairDifficulty.easy,
+      safetyLevel: SafetyLevel.low,
+      estimatedMinutes: 25,
+      estimatedSavings: 110,
+      priorityScore: 86,
+      safetyNotes: [
+        'Back up important documents before deleting large cached files or modifying startup tools.',
+      ],
+      tools: ['Laptop charger'],
+      materials: ['External drive (optional backup)'],
+      tags: ['laptop', 'slow', 'startup', 'ssd', 'performance'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Disable unnecessary startup apps',
+          instruction:
+              'Open Task Manager → Startup (or System Settings → Login Items) and disable auto-launchers you rarely need immediately.',
+          estimatedMinutes: 7,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Free up at least 20% SSD capacity',
+          instruction:
+              'Remove old installers, clear Downloads, and empty the Trash so your SSD maintains fast write speeds.',
+          estimatedMinutes: 8,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Run security scan and update drivers',
+          instruction:
+              'Install pending OS/chipset updates and perform a quick malware check to rule out hidden background load.',
+          estimatedMinutes: 10,
+        ),
+      ],
+    ),
+    RepairRecommendation(
+      id: 'rec-vehicle-jumpstart',
+      topicId: 'vehicle',
+      title: 'Jump-Start a Dead Car Battery Safely',
+      summary:
+          'Follow the exact positive-to-negative clamp sequence to revive a drained 12V battery without risking sparks.',
+      difficulty: RepairDifficulty.easy,
+      safetyLevel: SafetyLevel.high,
+      estimatedMinutes: 15,
+      estimatedSavings: 95,
+      priorityScore: 94,
+      safetyNotes: [
+        'Never connect the final negative clamp to the dead battery itself — ground it to bare unpainted engine metal.',
+        'Remove rings/jewelry and wear eye protection before leaning over car batteries.',
+      ],
+      tools: ['Jumper cables or lithium jump starter', 'Safety gloves'],
+      materials: ['Eye protection', 'Dry shop rag'],
+      tags: ['vehicle', 'car', 'battery', 'jumpstart', 'roadside'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Position vehicles and shut both off',
+          instruction:
+              'Park the helper car close without touching bumpers, set both parking brakes, switch off ignitions, and open hoods.',
+          estimatedMinutes: 4,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Attach red (+) clamps first',
+          instruction:
+              'Clamp one red end to the dead battery (+) terminal, then the other red end to the good battery (+) terminal.',
+          estimatedMinutes: 3,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Attach black (-) clamps safely',
+          instruction:
+              'Clamp one black end to the good battery (-) terminal, and the final black end to an unpainted metal bolt on the dead car’s engine block.',
+          estimatedMinutes: 3,
+        ),
+        RepairStep(
+          id: 's4',
+          title: 'Start vehicle and remove in reverse order',
+          instruction:
+              'Start the helper car, wait 2 minutes, start the dead car, then remove clamps in exact reverse order and drive 15+ minutes to recharge.',
+          estimatedMinutes: 5,
+        ),
+      ],
+    ),
+    RepairRecommendation(
+      id: 'rec-vehicle-fluids-tires',
+      topicId: 'vehicle',
+      title: 'Monthly Oil, Coolant & Tire Check',
+      summary:
+          'Complete a 20-minute under-hood and tire inspection to prevent overheating, uneven wear, and sudden breakdowns.',
+      difficulty: RepairDifficulty.easy,
+      safetyLevel: SafetyLevel.caution,
+      estimatedMinutes: 20,
+      estimatedSavings: 70,
+      priorityScore: 85,
+      safetyNotes: [
+        'Wait until the engine is completely cool before opening the coolant reservoir cap.',
+      ],
+      tools: ['Digital tire pressure gauge', 'Portable inflator (if low)'],
+      materials: ['Paper towels / shop rag', 'Owner’s manual specs'],
+      tags: ['vehicle', 'car', 'oil', 'coolant', 'tires', 'maintenance'],
+      steps: [
+        RepairStep(
+          id: 's1',
+          title: 'Check engine oil level on level ground',
+          instruction:
+              'Pull the dipstick, wipe clean, reinsert fully, then read the oil mark — it should sit cleanly between MIN and MAX.',
+          estimatedMinutes: 5,
+        ),
+        RepairStep(
+          id: 's2',
+          title: 'Verify coolant & washer fluid reservoirs',
+          instruction:
+              'Check translucent tank levels from the outside without opening hot pressurized caps. Top off washer fluid if low.',
+          estimatedMinutes: 5,
+        ),
+        RepairStep(
+          id: 's3',
+          title: 'Measure cold tire pressures',
+          instruction:
+              'Match all four tires (plus spare if accessible) to the PSI sticker inside the driver-side door jamb.',
+          estimatedMinutes: 10,
+        ),
+      ],
+    ),
     RepairRecommendation(
       id: 'rec-leaky-faucet',
       topicId: 'plumbing',

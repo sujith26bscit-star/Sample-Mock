@@ -44,8 +44,12 @@ void main() {
     });
 
     test('loads seeded topics, recommendations, and work records', () {
-      expect(controller.topics.length, 6);
-      expect(controller.recommendations.length, 10);
+      expect(controller.topics.length, 9);
+      expect(controller.recommendations.length, 16);
+      expect(
+        controller.topics.map((t) => t.id),
+        containsAll(['mobile', 'laptop', 'electrical', 'plumbing', 'vehicle']),
+      );
       expect(controller.completedCount, 2);
       expect(controller.inProgressCount, 1);
       expect(controller.savedCount, 1);

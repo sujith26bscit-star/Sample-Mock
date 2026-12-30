@@ -69,7 +69,16 @@ void main() {
     await tester.tap(find.text('Topics'));
     await tester.pumpAndSettle();
     expect(find.text('Repair Topics'), findsOneWidget);
-    expect(find.text('Plumbing'), findsOneWidget);
+    expect(find.text('Mobile'), findsOneWidget);
+    expect(find.text('Laptop'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Plumbing'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Plumbing'));
+    await tester.pumpAndSettle();
 
     // Open Plumbing topic detail
     await tester.tap(find.text('Plumbing'));
