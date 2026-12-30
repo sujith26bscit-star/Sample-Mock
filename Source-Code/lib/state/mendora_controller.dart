@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/utils/geo_utils.dart';
+import '../data/models/app_notification.dart';
 import '../data/models/guide_comment.dart';
 import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
@@ -15,6 +18,7 @@ import '../data/seed/tutorial_seed.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/local_repair_service.dart';
 import '../data/services/location_service.dart';
+import '../data/services/notification_service.dart';
 
 class MendoraController extends ChangeNotifier {
   MendoraController({
@@ -22,24 +26,34 @@ class MendoraController extends ChangeNotifier {
     AuthService? authService,
     LocalRepairService? localRepairService,
     LocationService? locationService,
+    NotificationService? notificationService,
   })  : _repository = repository ?? const InMemoryMendoraRepository(),
         _authService = authService ?? FirebaseAuthService(),
         _localRepairService =
             localRepairService ?? const FirestoreLocalRepairService(),
         _locationService =
-            locationService ?? const GeolocatorLocationService() {
+            locationService ?? const GeolocatorLocationService(),
+        _notificationService =
+            notificationService ?? FirebaseNotificationService() {
     _loadInitialData();
     _userProfile = _authService.currentUser;
     _localRepairs = _recalculateShopDistances(
       FirestoreLocalRepairService.sampleShops,
       _currentLocation,
     );
+    _notificationSub = _notificationService.onMessage.listen((incoming) {
+      if (!_pushNotificationsEnabled) return;
+      _notifications.insert(0, incoming);
+      notifyListeners();
+    });
   }
 
   final MendoraRepository _repository;
   final AuthService _authService;
   final LocalRepairService _localRepairService;
   final LocationService _locationService;
+  final NotificationService _notificationService;
+  StreamSubscription<AppNotification>? _notificationSub;
 
   late List<RepairTopic> _topics;
   late List<RepairRecommendation> _recommendations;
@@ -67,6 +81,8 @@ class MendoraController extends ChangeNotifier {
   final Map<String, List<GuideComment>> _commentsByGuide = {};
   final Map<String, Set<String>> _completedLessonsByTutorial = {};
   final Map<String, int> _quizScoresByTutorial = {};
+  final List<AppNotification> _notifications = [];
+  bool _pushNotificationsEnabled = true;
 
   String _searchQuery = '';
   String? _categoryFilter;
@@ -93,6 +109,7 @@ class MendoraController extends ChangeNotifier {
     _completedLessonsByTutorial.clear();
     _quizScoresByTutorial.clear();
     _seedEngagementData();
+    _seedNotifications();
 
     // Sync initial step progress and favorites with seeded work records.
     for (final record in _workRecords) {
@@ -1164,6 +1181,116 @@ class MendoraController extends ChangeNotifier {
 
   int get masteredTopicCount =>
       _topics.where((t) => topicMastery(t.id).isMastered).length;
+
+  void _seedNotifications() {
+    final now = DateTime.now();
+    _notifications
+      ..clear()
+      ..addAll([
+        AppNotification(
+          id: 'ntf-101',
+          title: 'New Mobile Guide Available',
+          body:
+              'Learn how to clean USB-C charging ports safely without damaging gold pins.',
+          type: NotificationType.repairTip,
+          timestamp: now.subtract(const Duration(minutes: 45)),
+          targetGuideId: 'rec-mobile-charging-port',
+        ),
+        AppNotification(
+          id: 'ntf-102',
+          title: 'Reply on Your Repair Thread',
+          body:
+              'Daniel Brooks replied to a comment on “Clean Charging Port & Speaker Mesh”.',
+          type: NotificationType.community,
+          timestamp: now.subtract(const Duration(hours: 3)),
+          targetGuideId: 'rec-mobile-charging-port',
+        ),
+        AppNotification(
+          id: 'ntf-103',
+          title: 'Local Shop Verified Nearby',
+          body:
+              'BlueLine Mobile & Tech Lab is open until 7:30 PM with a 4.9★ rating.',
+          type: NotificationType.shopUpdate,
+          timestamp: now.subtract(const Duration(days: 1)),
+          isRead: true,
+        ),
+        AppNotification(
+          id: 'ntf-104',
+          title: 'Maintenance Reminder',
+          body:
+              'Your faucet cartridge repair is in progress — resume anytime to log it complete.',
+          type: NotificationType.reminder,
+          timestamp: now.subtract(const Duration(days: 2)),
+          targetGuideId: 'rec-leaky-faucet',
+          isRead: true,
+        ),
+      ]);
+  }
+
+  List<AppNotification> get notifications => List.unmodifiable(_notifications);
+
+  int get unreadNotificationCount =>
+      _notifications.where((n) => !n.isRead).length;
+
+  bool get pushNotificationsEnabled => _pushNotificationsEnabled;
+
+  bool get isFirebaseMessagingReady =>
+      _notificationService.isFirebaseMessagingReady;
+
+  String? get fcmTokenPreview => _notificationService.fcmToken;
+
+  void togglePushNotifications(bool enabled) {
+    if (_pushNotificationsEnabled == enabled) return;
+    _pushNotificationsEnabled = enabled;
+    notifyListeners();
+  }
+
+  void markNotificationRead(String id) {
+    final idx = _notifications.indexWhere((n) => n.id == id);
+    if (idx == -1 || _notifications[idx].isRead) return;
+    _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    var changed = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void deleteNotification(String id) {
+    _notifications.removeWhere((n) => n.id == id);
+    notifyListeners();
+  }
+
+  void simulateIncomingNotification() {
+    if (!_pushNotificationsEnabled) return;
+    _customCounter += 1;
+    _notifications.insert(
+      0,
+      AppNotification(
+        id: 'ntf-live-$_customCounter',
+        title: 'Live Repair Alert',
+        body:
+            'Seasonal tip: Inspect your vehicle tire pressure and laptop fan vents this week.',
+        type: NotificationType.repairTip,
+        timestamp: DateTime.now(),
+        targetGuideId: 'rec-vehicle-fluids-tires',
+      ),
+    );
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _notificationSub?.cancel();
+    super.dispose();
+  }
 
   void toggleLesson(String tutorialId, String lessonId) {
     final set =

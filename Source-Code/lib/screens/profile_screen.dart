@@ -8,6 +8,7 @@ import 'edit_profile_screen.dart';
 import 'favorites_screen.dart';
 import 'learning_hub_screen.dart';
 import 'login_screen.dart';
+import 'notifications_screen.dart';
 import 'onboarding_screen.dart';
 import 'progress_tracker_screen.dart';
 import 'register_screen.dart';
@@ -272,6 +273,36 @@ class ProfileScreen extends StatelessWidget {
                       subtitle: const Text(
                         'Comfortable low-glare theme for basements & closets',
                       ),
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      value: controller.pushNotificationsEnabled,
+                      onChanged: controller.togglePushNotifications,
+                      secondary: const Icon(Icons.notifications_active_outlined),
+                      title: const Text('Push Notifications'),
+                      subtitle: const Text(
+                        'Receive real-time Firebase alerts for tips & replies',
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: Icon(
+                        Icons.notifications_outlined,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Notifications Inbox'),
+                      subtitle: Text(
+                        '${controller.unreadNotificationCount} unread alerts',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                NotificationsScreen(controller: controller),
+                          ),
+                        );
+                      },
                     ),
                     const Divider(),
                     SwitchListTile(

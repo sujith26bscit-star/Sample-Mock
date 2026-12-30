@@ -1,12 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mendora/core/constants/app_constants.dart';
 import 'package:mendora/core/utils/formatters.dart';
 import 'package:mendora/core/utils/geo_utils.dart';
+import 'package:mendora/data/models/app_notification.dart';
 import 'package:mendora/data/models/local_repair_shop.dart';
 import 'package:mendora/data/services/auth_service.dart';
 import 'package:mendora/data/services/local_repair_service.dart';
 import 'package:mendora/data/services/location_service.dart';
+import 'package:mendora/data/services/notification_service.dart';
 import 'package:mendora/state/mendora_controller.dart';
+
+class _FakeNotificationService implements NotificationService {
+  final _stream = StreamController<AppNotification>.broadcast();
+
+  @override
+  bool get isFirebaseMessagingReady => true;
+
+  @override
+  String? get fcmToken => 'fake-fcm-token';
+
+  @override
+  Stream<AppNotification> get onMessage => _stream.stream;
+
+  void emit(AppNotification notification) => _stream.add(notification);
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> dispose() => _stream.close();
+}
 
 class _FakeLocationService implements LocationService {
   const _FakeLocationService(this.location);
@@ -563,6 +588,44 @@ void main() {
       expect(mastery.lessonsDone, mobileTutorial.lessons.length);
       expect(mastery.progress, greaterThan(0));
       expect(controller.completedTopicCount, greaterThanOrEqualTo(3));
+    });
+
+    test('receives real-time Firebase notifications and manages read state', () async {
+      final fakeService = _FakeNotificationService();
+      final ntfController = MendoraController(
+        notificationService: fakeService,
+      );
+      final initialUnread = ntfController.unreadNotificationCount;
+
+      fakeService.emit(
+        AppNotification(
+          id: 'live-1',
+          title: 'Live FCM Alert',
+          body: 'Battery safety check reminder.',
+          type: NotificationType.reminder,
+          timestamp: DateTime.now(),
+          fromFirebase: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ntfController.unreadNotificationCount, initialUnread + 1);
+      expect(ntfController.notifications.first.id, 'live-1');
+
+      ntfController.markNotificationRead('live-1');
+      expect(ntfController.unreadNotificationCount, initialUnread);
+
+      ntfController.markAllNotificationsRead();
+      expect(ntfController.unreadNotificationCount, 0);
+
+      ntfController.deleteNotification('live-1');
+      expect(
+        ntfController.notifications.any((n) => n.id == 'live-1'),
+        isFalse,
+      );
+
+      ntfController.dispose();
+      await fakeService.dispose();
     });
 
     test('resetProgress restores initial seeded state', () {

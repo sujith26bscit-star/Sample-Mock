@@ -12,6 +12,7 @@ import 'add_work_sheet.dart';
 import 'favorites_screen.dart';
 import 'guide_detail_screen.dart';
 import 'local_repairs_screen.dart';
+import 'notifications_screen.dart';
 import 'submit_recommendation_screen.dart';
 import 'topic_detail_screen.dart';
 
@@ -147,6 +148,30 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
+                          IconButton(
+                            tooltip: 'Notifications',
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => NotificationsScreen(
+                                    controller: controller,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: Badge(
+                              isLabelVisible:
+                                  controller.unreadNotificationCount > 0,
+                              label: Text(
+                                '${controller.unreadNotificationCount}',
+                              ),
+                              child: Icon(
+                                Icons.notifications_outlined,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
                           InkWell(
                             borderRadius: BorderRadius.circular(AppRadii.pill),
                             onTap: () {
