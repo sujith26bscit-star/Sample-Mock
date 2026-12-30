@@ -304,7 +304,9 @@ abstract final class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.inkNavy,
+        backgroundColor: colorScheme.brightness == Brightness.dark
+            ? AppColors.darkSurfaceHigh
+            : AppColors.inkNavy,
         contentTextStyle: const TextStyle(
           color: AppColors.surfaceWhite,
           fontSize: 14,
