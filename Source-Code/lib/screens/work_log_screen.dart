@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/report_exporter.dart';
 import '../data/models/work_record.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
@@ -63,9 +65,35 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Work Log',
-                          style: theme.textTheme.headlineSmall,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Work Log',
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                final text = ReportExporter.buildWorkSummaryText(
+                                  controller.workRecords,
+                                );
+                                await Clipboard.setData(
+                                  ClipboardData(text: text),
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Copied work log summary to clipboard.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.copy_rounded, size: 16),
+                              label: const Text('Export'),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(
