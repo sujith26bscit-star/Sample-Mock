@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mendora/core/constants/app_constants.dart';
 import 'package:mendora/core/utils/formatters.dart';
+import 'package:mendora/data/services/auth_service.dart';
 import 'package:mendora/state/mendora_controller.dart';
 
 void main() {
@@ -137,6 +138,52 @@ void main() {
       controller.signOut();
       expect(controller.isRegistered, isFalse);
       expect(controller.userProfile, isNull);
+    });
+
+    test('signs in, handles invalid credentials, and resets password via auth service', () async {
+      final invalid = await controller.signInWithEmail(
+        email: 'wrong@mendora.app',
+        password: 'wrongpassword',
+      );
+      expect(invalid.success, isFalse);
+      expect(controller.isRegistered, isFalse);
+
+      final valid = await controller.signInWithEmail(
+        email: FirebaseAuthService.demoEmail,
+        password: FirebaseAuthService.demoPassword,
+      );
+      expect(valid.success, isTrue);
+      expect(controller.isRegistered, isTrue);
+      expect(controller.userProfile?.email, FirebaseAuthService.demoEmail);
+
+      final reset = await controller.sendPasswordReset(
+        FirebaseAuthService.demoEmail,
+      );
+      expect(reset.success, isTrue);
+
+      await controller.signOutUser();
+      expect(controller.isRegistered, isFalse);
+    });
+
+    test('registers and signs in a new account via auth service', () async {
+      final registered = await controller.registerWithAuth(
+        name: 'Jordan Lee',
+        email: 'jordan@mendora.app',
+        phone: '+1 555 889 1020',
+        password: 'Password#99',
+      );
+      expect(registered.success, isTrue);
+      expect(controller.userProfile?.name, 'Jordan Lee');
+
+      await controller.signOutUser();
+      expect(controller.isRegistered, isFalse);
+
+      final login = await controller.signInWithEmail(
+        email: 'jordan@mendora.app',
+        password: 'Password#99',
+      );
+      expect(login.success, isTrue);
+      expect(controller.userProfile?.email, 'jordan@mendora.app');
     });
 
     test('resetProgress restores initial seeded state', () {

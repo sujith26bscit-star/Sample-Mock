@@ -6,14 +6,20 @@ import '../data/models/repair_topic.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
+import '../data/services/auth_service.dart';
 
 class MendoraController extends ChangeNotifier {
-  MendoraController({MendoraRepository? repository})
-      : _repository = repository ?? const InMemoryMendoraRepository() {
+  MendoraController({
+    MendoraRepository? repository,
+    AuthService? authService,
+  })  : _repository = repository ?? const InMemoryMendoraRepository(),
+        _authService = authService ?? FirebaseAuthService() {
     _loadInitialData();
+    _userProfile = _authService.currentUser;
   }
 
   final MendoraRepository _repository;
+  final AuthService _authService;
 
   late List<RepairTopic> _topics;
   late List<RepairRecommendation> _recommendations;
@@ -72,6 +78,7 @@ class MendoraController extends ChangeNotifier {
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   UserProfile? get userProfile => _userProfile;
   bool get isRegistered => _userProfile != null;
+  bool get isFirebaseReady => _authService.isFirebaseReady;
   ExperienceLevel get experienceLevel => _experienceLevel;
 
   int get completedCount =>
@@ -435,6 +442,52 @@ class MendoraController extends ChangeNotifier {
 
   void signOut() {
     if (_userProfile == null) return;
+    _userProfile = null;
+    notifyListeners();
+  }
+
+  Future<AuthResult> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _authService.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    if (result.success && result.user != null) {
+      _userProfile = result.user;
+      _hasCompletedOnboarding = true;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Future<AuthResult> registerWithAuth({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    final result = await _authService.registerWithEmailAndPassword(
+      name: name,
+      email: email,
+      phone: phone,
+      password: password,
+    );
+    if (result.success && result.user != null) {
+      _userProfile = result.user;
+      _hasCompletedOnboarding = true;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Future<AuthResult> sendPasswordReset(String email) {
+    return _authService.sendPasswordResetEmail(email);
+  }
+
+  Future<void> signOutUser() async {
+    await _authService.signOut();
     _userProfile = null;
     notifyListeners();
   }

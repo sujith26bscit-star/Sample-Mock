@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/mendora_logo.dart';
 import 'app_shell.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -105,17 +106,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isSubmitting = true);
 
-    widget.controller.registerUser(
+    final result = await widget.controller.registerWithAuth(
       name: _nameController.text,
       email: _emailController.text,
       phone: _phoneController.text,
+      password: _passwordController.text,
     );
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
+
+    if (!result.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.errorMessage ?? 'Could not create account.'),
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Welcome to ${AppConstants.appName}, ${_nameController.text.trim()}!'),
+        content: Text(
+          result.usedDemoFallback
+              ? 'Welcome to ${AppConstants.appName}, ${_nameController.text.trim()}! (Demo Mode)'
+              : 'Welcome to ${AppConstants.appName}, ${_nameController.text.trim()}!',
+        ),
       ),
     );
     _navigateToShell();
@@ -367,12 +383,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'Just exploring?',
+                        'Already have an account?',
                         style: theme.textTheme.bodySmall,
                       ),
                       TextButton(
-                        onPressed: _navigateToShell,
-                        child: const Text('Continue as Guest'),
+                        onPressed: () {
+                          if (widget.isModal) {
+                            Navigator.of(context).pop();
+                          } else {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(
+                                builder: (_) => LoginScreen(
+                                  controller: widget.controller,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('Sign In'),
                       ),
                     ],
                   ),

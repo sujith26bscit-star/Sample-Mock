@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/formatters.dart';
 import '../state/mendora_controller.dart';
+import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
 
@@ -229,7 +230,31 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    if (user == null)
+                    if (user == null) ...[
+                      ListTile(
+                        leading: Icon(
+                          Icons.login_rounded,
+                          color: colors.primary,
+                        ),
+                        title: const Text('Sign In'),
+                        subtitle: Text(
+                          controller.isFirebaseReady
+                              ? 'Sign in with Firebase Authentication'
+                              : 'Sign in with your Mendora account',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => LoginScreen(
+                                controller: controller,
+                                isModal: true,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(),
                       ListTile(
                         leading: Icon(
                           Icons.person_add_alt_1_rounded,
@@ -250,8 +275,8 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           );
                         },
-                      )
-                    else
+                      ),
+                    ] else
                       ListTile(
                         leading: Icon(
                           Icons.logout_rounded,
@@ -259,13 +284,17 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         title: const Text('Sign Out'),
                         subtitle: Text('Signed in as ${user.email}'),
-                        onTap: () {
-                          controller.signOut();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Signed out of your Mendora account.'),
-                            ),
-                          );
+                        onTap: () async {
+                          await controller.signOutUser();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Signed out of your Mendora account.',
+                                ),
+                              ),
+                            );
+                          }
                         },
                       ),
                     const Divider(),

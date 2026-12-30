@@ -5,7 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/mendora_logo.dart';
 import 'app_shell.dart';
-import 'register_screen.dart';
+import 'login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
@@ -80,7 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     final Widget nextScreen = widget.controller.isRegistered
         ? AppShell(controller: widget.controller)
-        : RegisterScreen(controller: widget.controller);
+        : LoginScreen(controller: widget.controller);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 360),
