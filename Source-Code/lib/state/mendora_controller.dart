@@ -68,9 +68,12 @@ class MendoraController extends ChangeNotifier {
   bool _isSyncingCloud = false;
 
   late List<RepairTopic> _topics;
+  final Map<String, RepairTopic> _topicMap = {};
   late List<RepairRecommendation> _recommendations;
   late List<WorkRecord> _workRecords;
   late List<LocalRepairShop> _localRepairs;
+  List<RepairRecommendation>? _cachedFilteredRecommendations;
+  List<LocalRepairShop>? _cachedFilteredLocalRepairs;
 
   bool _isLoadingLocalRepairs = false;
   bool _isLocalRepairsFromFirebase = false;
@@ -110,8 +113,12 @@ class MendoraController extends ChangeNotifier {
 
   void _loadInitialData() {
     _topics = List.of(_repository.fetchTopics());
+    _topicMap
+      ..clear()
+      ..addEntries(_topics.map((t) => MapEntry(t.id, t)));
     _recommendations = List.of(_repository.fetchRecommendations());
     _workRecords = _repository.fetchInitialWorkRecords();
+    _invalidateCaches();
 
     _completedStepsByGuide.clear();
     _checkedToolsByGuide.clear();
@@ -200,7 +207,20 @@ class MendoraController extends ChangeNotifier {
     return completedCount / _workRecords.length;
   }
 
+  void _invalidateCaches() {
+    _cachedFilteredRecommendations = null;
+    _cachedFilteredLocalRepairs = null;
+  }
+
+  @override
+  void notifyListeners() {
+    _invalidateCaches();
+    super.notifyListeners();
+  }
+
   List<RepairRecommendation> get filteredRecommendations {
+    final cached = _cachedFilteredRecommendations;
+    if (cached != null) return cached;
     final query = _searchQuery.trim().toLowerCase();
     final filtered = _recommendations.where((rec) {
       if (_categoryFilter != null && rec.topicId != _categoryFilter) {
@@ -235,7 +255,9 @@ class MendoraController extends ChangeNotifier {
       final scoreB = _effectivePriority(b);
       return scoreB.compareTo(scoreA);
     });
-    return filtered;
+    final unmodifiable = List<RepairRecommendation>.unmodifiable(filtered);
+    _cachedFilteredRecommendations = unmodifiable;
+    return unmodifiable;
   }
 
   int _effectivePriority(RepairRecommendation rec) {
@@ -257,10 +279,7 @@ class MendoraController extends ChangeNotifier {
   }
 
   RepairTopic topicById(String topicId) {
-    return _topics.firstWhere(
-      (t) => t.id == topicId,
-      orElse: () => _topics.first,
-    );
+    return _topicMap[topicId] ?? _topics.first;
   }
 
   RepairRecommendation? recommendationById(String id) {
@@ -547,8 +566,10 @@ class MendoraController extends ChangeNotifier {
   }
 
   List<LocalRepairShop> get filteredLocalRepairs {
+    final cached = _cachedFilteredLocalRepairs;
+    if (cached != null) return cached;
     final query = _searchQuery.trim().toLowerCase();
-    return _localRepairs.where((shop) {
+    final filtered = _localRepairs.where((shop) {
       if (_searchRadiusKm != null && shop.distanceKm > _searchRadiusKm!) {
         return false;
       }
@@ -561,6 +582,9 @@ class MendoraController extends ChangeNotifier {
           shop.specialty.toLowerCase().contains(query) ||
           shop.neighborhood.toLowerCase().contains(query);
     }).toList();
+    final unmodifiable = List<LocalRepairShop>.unmodifiable(filtered);
+    _cachedFilteredLocalRepairs = unmodifiable;
+    return unmodifiable;
   }
 
   List<LocalRepairShop> _recalculateShopDistances(
