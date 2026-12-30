@@ -25,6 +25,7 @@ class MendoraController extends ChangeNotifier {
   RepairDifficulty? _difficultyFilter;
   bool _isDarkMode = false;
   bool _safetyRemindersEnabled = true;
+  bool _hasCompletedOnboarding = false;
   ExperienceLevel _experienceLevel = ExperienceLevel.beginner;
   int _customCounter = 200;
 
@@ -66,6 +67,7 @@ class MendoraController extends ChangeNotifier {
   RepairDifficulty? get difficultyFilter => _difficultyFilter;
   bool get isDarkMode => _isDarkMode;
   bool get safetyRemindersEnabled => _safetyRemindersEnabled;
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   ExperienceLevel get experienceLevel => _experienceLevel;
 
   int get completedCount =>
@@ -403,6 +405,12 @@ class MendoraController extends ChangeNotifier {
   void toggleSafetyReminders(bool value) {
     if (_safetyRemindersEnabled == value) return;
     _safetyRemindersEnabled = value;
+    notifyListeners();
+  }
+
+  void completeOnboarding() {
+    if (_hasCompletedOnboarding) return;
+    _hasCompletedOnboarding = true;
     notifyListeners();
   }
 

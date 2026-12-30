@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/formatters.dart';
 import '../state/mendora_controller.dart';
+import 'onboarding_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.controller});
@@ -211,6 +212,28 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.slideshow_rounded,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Replay App Tour'),
+                      subtitle: const Text(
+                        'View the 3-screen introduction to Mendora features',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => OnboardingScreen(
+                              controller: controller,
+                              isReplay: true,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
                     ListTile(
                       leading: Icon(
                         Icons.restart_alt_rounded,

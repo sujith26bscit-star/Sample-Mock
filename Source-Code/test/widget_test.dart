@@ -15,10 +15,27 @@ void main() {
     expect(find.text('Smart repair guidance. Track every fix.'), findsOneWidget);
     expect(find.text('Preparing repair guides...'), findsOneWidget);
 
-    // Advance past animated splash navigation timer and fade transition
+    // Advance past animated splash navigation timer into onboarding
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
+
+    // Verify all 3 onboarding screens
+    expect(find.text('DISCOVER'), findsOneWidget);
+    expect(find.text('Smart Repair\nRecommendations'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('LEARN'), findsOneWidget);
+    expect(find.text('Topic-Specific\nStep Guidance'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TRACK'), findsOneWidget);
+    expect(find.text('Track Every\nCompleted Fix'), findsOneWidget);
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+    expect(controller.hasCompletedOnboarding, isTrue);
 
     // Home screen visible
     expect(find.text('Recommended for You'), findsOneWidget);

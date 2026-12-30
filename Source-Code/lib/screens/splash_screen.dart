@@ -7,6 +7,7 @@ import '../core/theme/app_colors.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/mendora_logo.dart';
 import 'app_shell.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.controller});
@@ -115,10 +116,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _navigateToApp() {
     if (!mounted) return;
+    final Widget destination = widget.controller.hasCompletedOnboarding
+        ? AppShell(controller: widget.controller)
+        : OnboardingScreen(controller: widget.controller);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 420),
-        pageBuilder: (_, _, _) => AppShell(controller: widget.controller),
+        pageBuilder: (_, _, _) => destination,
         transitionsBuilder: (_, animation, _, child) {
           return FadeTransition(
             opacity: CurvedAnimation(
