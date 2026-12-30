@@ -1071,6 +1071,100 @@ class MendoraController extends ChangeNotifier {
   int? quizScoreForTutorial(String tutorialId) =>
       _quizScoresByTutorial[tutorialId];
 
+  int get totalQuizPoints =>
+      _quizScoresByTutorial.values.fold(0, (sum, score) => sum + score);
+
+  int get totalXp =>
+      (completedCount * 40) +
+      (totalCompletedLessons * 20) +
+      (totalQuizPoints * 15);
+
+  ({String rank, String nextRank, int xpIntoRank, int rankTarget, double progress})
+      get skillRankSummary {
+    final xp = totalXp;
+    if (xp < 120) {
+      return (
+        rank: 'Apprentice',
+        nextRank: 'Fixer',
+        xpIntoRank: xp,
+        rankTarget: 120,
+        progress: (xp / 120).clamp(0.0, 1.0),
+      );
+    }
+    if (xp < 280) {
+      return (
+        rank: 'Fixer',
+        nextRank: 'Craftsman',
+        xpIntoRank: xp - 120,
+        rankTarget: 160,
+        progress: ((xp - 120) / 160).clamp(0.0, 1.0),
+      );
+    }
+    if (xp < 480) {
+      return (
+        rank: 'Craftsman',
+        nextRank: 'Master Technician',
+        xpIntoRank: xp - 280,
+        rankTarget: 200,
+        progress: ((xp - 280) / 200).clamp(0.0, 1.0),
+      );
+    }
+    return (
+      rank: 'Master Technician',
+      nextRank: 'Max Rank',
+      xpIntoRank: xp - 480,
+      rankTarget: 1,
+      progress: 1.0,
+    );
+  }
+
+  ({
+    int guidesDone,
+    int guidesTotal,
+    int lessonsDone,
+    int lessonsTotal,
+    bool isMastered,
+    double progress,
+  }) topicMastery(String topicId) {
+    final guides = recommendationsForTopic(topicId);
+    final guidesDone = guides
+        .where(
+          (g) => statusForRecommendation(g.id) == RepairStatus.completed,
+        )
+        .length;
+
+    final topicTutorials =
+        TutorialSeedData.tutorials.where((t) => t.topicId == topicId).toList();
+    final lessonsTotal =
+        topicTutorials.fold(0, (sum, t) => sum + t.lessons.length);
+    final lessonsDone = topicTutorials.fold(
+      0,
+      (sum, t) => sum + (_completedLessonsByTutorial[t.id]?.length ?? 0),
+    );
+
+    final totalUnits = guides.length + lessonsTotal;
+    final doneUnits = guidesDone + lessonsDone;
+    final progress = totalUnits == 0 ? 0.0 : (doneUnits / totalUnits).clamp(0.0, 1.0);
+    final isMastered = totalUnits > 0 && doneUnits >= totalUnits;
+
+    return (
+      guidesDone: guidesDone,
+      guidesTotal: guides.length,
+      lessonsDone: lessonsDone,
+      lessonsTotal: lessonsTotal,
+      isMastered: isMastered,
+      progress: progress,
+    );
+  }
+
+  int get completedTopicCount => _topics.where((t) {
+        final m = topicMastery(t.id);
+        return m.guidesDone > 0 || m.lessonsDone > 0;
+      }).length;
+
+  int get masteredTopicCount =>
+      _topics.where((t) => topicMastery(t.id).isMastered).length;
+
   void toggleLesson(String tutorialId, String lessonId) {
     final set =
         _completedLessonsByTutorial.putIfAbsent(tutorialId, () => <String>{});

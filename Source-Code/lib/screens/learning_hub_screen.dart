@@ -4,6 +4,7 @@ import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/difficulty_chip.dart';
+import 'progress_tracker_screen.dart';
 import 'tutorial_detail_screen.dart';
 
 class LearningHubScreen extends StatefulWidget {
@@ -111,6 +112,33 @@ class _LearningHubScreenState extends State<LearningHubScreen> {
                         '${controller.completedTutorialsCount}/${controller.tutorials.length} tracks mastered • Interactive lessons & safety quizzes',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.white.withValues(alpha: 0.84),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ProgressTrackerScreen(
+                                controller: controller,
+                              ),
+                            ),
+                          );
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.deepNavy,
+                          backgroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                        ),
+                        icon: const Icon(Icons.insights_rounded, size: 16),
+                        label: Text(
+                          'View Full Progress (${controller.totalXp} XP)',
                         ),
                       ),
                     ],

@@ -542,6 +542,29 @@ void main() {
       );
     });
 
+    test('calculates XP, skill rank, and topic mastery progress', () {
+      // Seeded state has 2 completed repairs -> 80 XP (Apprentice)
+      expect(controller.totalXp, 80);
+      expect(controller.skillRankSummary.rank, 'Apprentice');
+
+      final mobileTutorial = controller.tutorials.firstWhere(
+        (t) => t.topicId == 'mobile',
+      );
+      for (final lesson in mobileTutorial.lessons) {
+        controller.toggleLesson(mobileTutorial.id, lesson.id);
+      }
+      controller.recordQuizScore(mobileTutorial.id, 2);
+
+      // +3*20 lesson XP + 2*15 quiz XP = 80 + 60 + 30 = 170 XP (Fixer)
+      expect(controller.totalXp, 170);
+      expect(controller.skillRankSummary.rank, 'Fixer');
+
+      final mastery = controller.topicMastery('mobile');
+      expect(mastery.lessonsDone, mobileTutorial.lessons.length);
+      expect(mastery.progress, greaterThan(0));
+      expect(controller.completedTopicCount, greaterThanOrEqualTo(3));
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

@@ -9,6 +9,7 @@ import 'favorites_screen.dart';
 import 'learning_hub_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
+import 'progress_tracker_screen.dart';
 import 'register_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -289,6 +290,26 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.workspace_premium_outlined,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Learning & Progress Tracker'),
+                      subtitle: Text(
+                        '${controller.skillRankSummary.rank} • ${controller.totalXp} XP • ${controller.completedTopicCount}/${controller.topics.length} topics active',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ProgressTrackerScreen(controller: controller),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
                     ListTile(
                       leading: Icon(
                         Icons.school_outlined,
