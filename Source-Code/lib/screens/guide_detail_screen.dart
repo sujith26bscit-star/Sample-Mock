@@ -230,6 +230,28 @@ class GuideDetailScreen extends StatelessWidget {
                             style: theme.textTheme.bodyMedium,
                           ),
                         ),
+                      if (recommendation.safetyLevel == SafetyLevel.high) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.priority_high_rounded,
+                              size: 16,
+                              color: AppColors.danger,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'High-risk repair: stop and contact a licensed pro if unsure.',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.danger,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
