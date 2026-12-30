@@ -4,6 +4,7 @@ import '../core/constants/app_constants.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/topic_card.dart';
+import 'diagnostic_screen.dart';
 import 'learning_hub_screen.dart';
 import 'topic_detail_screen.dart';
 
@@ -127,6 +128,41 @@ class _TopicsScreenState extends State<TopicsScreen> {
                               ],
                             ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.troubleshoot_rounded,
+                              color: colors.primary,
+                            ),
+                          ),
+                          title: const Text('Quick Diagnostic Finder'),
+                          subtitle: const Text(
+                            'Pick a symptom to jump straight to the right repair guide',
+                          ),
+                          trailing: Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DiagnosticScreen(controller: controller),
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(height: 14),
