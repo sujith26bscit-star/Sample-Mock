@@ -15,18 +15,18 @@ class StatusBadge extends StatelessWidget {
 
     final (Color bg, Color fg, IconData icon) = switch (status) {
       RepairStatus.completed => (
-          isDark ? const Color(0xFF1D3E2D) : AppColors.successSoft,
-          isDark ? const Color(0xFF7AD2A3) : AppColors.success,
+          isDark ? const Color(0xFF0D3B26) : AppColors.successSoft,
+          isDark ? const Color(0xFF6CE9A6) : AppColors.success,
           Icons.check_circle_rounded,
         ),
       RepairStatus.inProgress => (
-          isDark ? const Color(0xFF422713) : AppColors.copperSoft,
-          isDark ? const Color(0xFFEDAA72) : AppColors.copper,
+          isDark ? const Color(0xFF17355E) : AppColors.iceBlue,
+          isDark ? const Color(0xFF84CAFF) : AppColors.royalBlue,
           Icons.timelapse_rounded,
         ),
       RepairStatus.saved => (
-          isDark ? const Color(0xFF1E4442) : AppColors.mintMist,
-          isDark ? const Color(0xFF7ACBC6) : AppColors.slateTeal,
+          isDark ? const Color(0xFF182640) : AppColors.surfaceSubtle,
+          isDark ? const Color(0xFF93A7C6) : AppColors.deepNavy,
           Icons.bookmark_rounded,
         ),
     };
@@ -39,6 +39,10 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(
+          color: fg.withValues(alpha: isDark ? 0.28 : 0.16),
+          width: 0.8,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

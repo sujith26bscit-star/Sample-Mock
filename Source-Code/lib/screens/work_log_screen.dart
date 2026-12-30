@@ -227,12 +227,20 @@ class _StatMiniTile extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, color: colors.primary),
-            const SizedBox(height: 6),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 17, color: colors.primary),
+            ),
+            const SizedBox(height: 8),
             Text(value, style: theme.textTheme.titleMedium),
             Text(label, style: theme.textTheme.bodySmall),
           ],

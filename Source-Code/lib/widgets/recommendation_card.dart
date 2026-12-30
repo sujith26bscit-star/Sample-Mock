@@ -41,15 +41,19 @@ class RecommendationCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: topic.accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: topic.accentColor.withValues(alpha: 0.16),
+                      ),
                     ),
-                    child: Icon(topic.icon, color: topic.accentColor, size: 20),
+                    child: Icon(topic.icon, color: topic.accentColor, size: 21),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -57,10 +61,11 @@ class RecommendationCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          topic.name,
+                          topic.name.toUpperCase(),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: topic.accentColor,
+                            color: colors.primary,
                             fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -76,8 +81,11 @@ class RecommendationCard extends StatelessWidget {
                   IconButton(
                     onPressed: onToggleSave,
                     tooltip: isSaved ? 'Remove bookmark' : 'Save guide',
+                    visualDensity: VisualDensity.compact,
                     icon: Icon(
-                      isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                      isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
                       color: isSaved ? colors.primary : colors.onSurfaceVariant,
                     ),
                   ),
@@ -102,8 +110,8 @@ class RecommendationCard extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: stepProgress,
                           minHeight: 6,
-                          backgroundColor: colors.surfaceContainerHigh,
-                          color: colors.secondary,
+                          backgroundColor: colors.primaryContainer,
+                          color: colors.primary,
                         ),
                       ),
                     ),
@@ -111,15 +119,18 @@ class RecommendationCard extends StatelessWidget {
                     Text(
                       '${(stepProgress * 100).round()}% done',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.secondary,
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ],
               const SizedBox(height: 12),
+              Divider(color: colors.outlineVariant),
+              const SizedBox(height: 10),
               Wrap(
-                spacing: 8,
+                spacing: 10,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
@@ -132,7 +143,8 @@ class RecommendationCard extends StatelessWidget {
                   ),
                   _MetaPill(
                     icon: Icons.savings_outlined,
-                    label: 'Save ~${Formatters.currency(recommendation.estimatedSavings)}',
+                    label:
+                        'Save ~${Formatters.currency(recommendation.estimatedSavings)}',
                   ),
                   if (status != null) StatusBadge(status: status!, compact: true),
                 ],
@@ -157,7 +169,7 @@ class _MetaPill extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: colors.onSurfaceVariant),
+        Icon(icon, size: 14, color: colors.primary.withValues(alpha: 0.78)),
         const SizedBox(width: 4),
         Text(
           label,

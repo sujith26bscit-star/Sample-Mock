@@ -1,34 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppColors {
-  // Brand accents — warm workshop slate teal & terracotta copper
-  static const Color slateTeal = Color(0xFF1E5F5C);
-  static const Color slateTealLight = Color(0xFF2D827E);
-  static const Color mintMist = Color(0xFFE2F0EE);
-  static const Color copper = Color(0xFFD4742C);
-  static const Color copperSoft = Color(0xFFFBECE0);
+  // Primary Mendora Blue & White Palette
+  static const Color royalBlue = Color(0xFF155EEF);
+  static const Color deepNavy = Color(0xFF0F3D99);
+  static const Color skyBlue = Color(0xFF2E90FA);
+  static const Color iceBlue = Color(0xFFEFF4FF);
+  static const Color frostBlue = Color(0xFFE0EAFF);
 
-  // Semantic colors
-  static const Color success = Color(0xFF2F7D57);
-  static const Color successSoft = Color(0xFFE3F2EA);
-  static const Color warning = Color(0xFFB7791F);
-  static const Color warningSoft = Color(0xFFFDF3E1);
-  static const Color danger = Color(0xFFB8443A);
-  static const Color dangerSoft = Color(0xFFFAE8E6);
+  // Semantic accents (harmonized with blue & white)
+  static const Color success = Color(0xFF067647);
+  static const Color successSoft = Color(0xFFECFDF3);
+  static const Color warning = Color(0xFFB54708);
+  static const Color warningSoft = Color(0xFFFFFAEB);
+  static const Color danger = Color(0xFFB42318);
+  static const Color dangerSoft = Color(0xFFFEF3F2);
 
-  // Light neutrals
-  static const Color warmCanvas = Color(0xFFF6F5F1);
+  // Light neutrals — crisp cool white & navy ink
+  static const Color canvasWhite = Color(0xFFF5F8FF);
   static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color inkDark = Color(0xFF1F2929);
-  static const Color inkMuted = Color(0xFF5D6B6A);
-  static const Color hairline = Color(0xFFE1E5E0);
-  static const Color surfaceSubtle = Color(0xFFEEEFE9);
+  static const Color inkNavy = Color(0xFF0B1F44);
+  static const Color inkMuted = Color(0xFF526480);
+  static const Color borderBlue = Color(0xFFD9E2F2);
+  static const Color borderLight = Color(0xFFE8EEF8);
+  static const Color surfaceSubtle = Color(0xFFEDF2FC);
 
-  // Dark neutrals
-  static const Color darkCanvas = Color(0xFF121818);
-  static const Color darkSurface = Color(0xFF1A2322);
-  static const Color darkSurfaceHigh = Color(0xFF222E2D);
-  static const Color darkInk = Color(0xFFEAF0EE);
-  static const Color darkInkMuted = Color(0xFF9EB0AD);
-  static const Color darkHairline = Color(0xFF2D3C3A);
+  // Dark neutrals — midnight navy
+  static const Color darkCanvas = Color(0xFF0B1220);
+  static const Color darkSurface = Color(0xFF111B2E);
+  static const Color darkSurfaceHigh = Color(0xFF182640);
+  static const Color darkInk = Color(0xFFF0F5FF);
+  static const Color darkInkMuted = Color(0xFF93A7C6);
+  static const Color darkHairline = Color(0xFF243452);
+  static const Color darkPrimary = Color(0xFF53B1FD);
+  static const Color darkPrimaryContainer = Color(0xFF132D54);
 }

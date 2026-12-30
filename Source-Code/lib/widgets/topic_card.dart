@@ -21,6 +21,7 @@ class TopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final progress = guideCount == 0 ? 0.0 : completedCount / guideCount;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -35,18 +36,29 @@ class TopicCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
-                      color: topic.accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: topic.accentColor.withValues(alpha: 0.18),
+                      ),
                     ),
                     child: Icon(topic.icon, color: topic.accentColor, size: 24),
                   ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: colors.onSurfaceVariant,
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: colors.primary,
+                    ),
                   ),
                 ],
               ),
@@ -64,12 +76,31 @@ class TopicCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 10),
-              Text(
-                '$guideCount ${guideCount == 1 ? 'guide' : 'guides'} • $completedCount done',
-                style: theme.textTheme.labelSmall?.copyWith(
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '$guideCount ${guideCount == 1 ? 'guide' : 'guides'}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '$completedCount/$guideCount done',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: colors.primaryContainer,
                   color: topic.accentColor,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

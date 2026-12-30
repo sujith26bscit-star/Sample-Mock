@@ -7,92 +7,95 @@ abstract final class AppTheme {
   static ThemeData get lightTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.slateTeal,
+      primary: AppColors.royalBlue,
       onPrimary: AppColors.surfaceWhite,
-      primaryContainer: AppColors.mintMist,
-      onPrimaryContainer: AppColors.inkDark,
-      secondary: AppColors.copper,
+      primaryContainer: AppColors.iceBlue,
+      onPrimaryContainer: AppColors.deepNavy,
+      secondary: AppColors.skyBlue,
       onSecondary: AppColors.surfaceWhite,
-      secondaryContainer: AppColors.copperSoft,
-      onSecondaryContainer: AppColors.inkDark,
+      secondaryContainer: AppColors.frostBlue,
+      onSecondaryContainer: AppColors.inkNavy,
       tertiary: AppColors.success,
       onTertiary: AppColors.surfaceWhite,
       tertiaryContainer: AppColors.successSoft,
-      onTertiaryContainer: AppColors.inkDark,
+      onTertiaryContainer: AppColors.inkNavy,
       error: AppColors.danger,
       onError: AppColors.surfaceWhite,
       errorContainer: AppColors.dangerSoft,
-      onErrorContainer: AppColors.inkDark,
+      onErrorContainer: AppColors.inkNavy,
       surface: AppColors.surfaceWhite,
-      onSurface: AppColors.inkDark,
+      onSurface: AppColors.inkNavy,
       onSurfaceVariant: AppColors.inkMuted,
-      outline: AppColors.hairline,
-      outlineVariant: Color(0xFFEAEDE8),
+      outline: AppColors.borderBlue,
+      outlineVariant: AppColors.borderLight,
       surfaceContainerLowest: AppColors.surfaceWhite,
-      surfaceContainerLow: AppColors.warmCanvas,
+      surfaceContainerLow: AppColors.canvasWhite,
       surfaceContainer: AppColors.surfaceSubtle,
-      surfaceContainerHigh: Color(0xFFE6EAE4),
-      surfaceContainerHighest: AppColors.mintMist,
+      surfaceContainerHigh: AppColors.iceBlue,
+      surfaceContainerHighest: AppColors.frostBlue,
     );
 
     return _buildTheme(
       colorScheme: colorScheme,
-      scaffoldBackground: AppColors.warmCanvas,
-      cardBorder: AppColors.hairline,
-      primaryAccent: AppColors.slateTeal,
+      scaffoldBackground: AppColors.canvasWhite,
+      appBarSurface: AppColors.surfaceWhite,
+      cardBorder: AppColors.borderBlue,
+      primaryAccent: AppColors.royalBlue,
       mutedText: AppColors.inkMuted,
-      bodyText: AppColors.inkDark,
+      bodyText: AppColors.inkNavy,
       navSurface: AppColors.surfaceWhite,
-      navIndicator: AppColors.mintMist,
+      navIndicator: AppColors.iceBlue,
     );
   }
 
   static ThemeData get darkTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: Color(0xFF5FB8B3),
-      onPrimary: Color(0xFF0C2321),
-      primaryContainer: Color(0xFF1E4442),
+      primary: AppColors.darkPrimary,
+      onPrimary: AppColors.darkCanvas,
+      primaryContainer: AppColors.darkPrimaryContainer,
       onPrimaryContainer: AppColors.darkInk,
-      secondary: Color(0xFFE69454),
-      onSecondary: Color(0xFF2B1505),
-      secondaryContainer: Color(0xFF422713),
+      secondary: Color(0xFF84CAFF),
+      onSecondary: AppColors.darkCanvas,
+      secondaryContainer: Color(0xFF17355E),
       onSecondaryContainer: AppColors.darkInk,
-      tertiary: Color(0xFF66B98E),
-      onTertiary: Color(0xFF0D2619),
-      tertiaryContainer: Color(0xFF1D3E2D),
+      tertiary: Color(0xFF47CD89),
+      onTertiary: Color(0xFF062617),
+      tertiaryContainer: Color(0xFF0D3B26),
       onTertiaryContainer: AppColors.darkInk,
-      error: Color(0xFFE87E74),
-      onError: Color(0xFF330F0C),
-      errorContainer: Color(0xFF4B1E1A),
+      error: Color(0xFFF97066),
+      onError: Color(0xFF330C0A),
+      errorContainer: Color(0xFF4A1815),
       onErrorContainer: AppColors.darkInk,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkInk,
       onSurfaceVariant: AppColors.darkInkMuted,
       outline: AppColors.darkHairline,
-      outlineVariant: Color(0xFF253230),
+      outlineVariant: Color(0xFF1C2942),
       surfaceContainerLowest: AppColors.darkCanvas,
       surfaceContainerLow: AppColors.darkCanvas,
       surfaceContainer: AppColors.darkSurface,
       surfaceContainerHigh: AppColors.darkSurfaceHigh,
-      surfaceContainerHighest: Color(0xFF2A3937),
+      surfaceContainerHighest: Color(0xFF1F3150),
     );
 
     return _buildTheme(
       colorScheme: colorScheme,
       scaffoldBackground: AppColors.darkCanvas,
+      appBarSurface: AppColors.darkSurface,
       cardBorder: AppColors.darkHairline,
-      primaryAccent: const Color(0xFF5FB8B3),
+      primaryAccent: AppColors.darkPrimary,
       mutedText: AppColors.darkInkMuted,
       bodyText: AppColors.darkInk,
       navSurface: AppColors.darkSurface,
-      navIndicator: const Color(0xFF1E4442),
+      navIndicator: AppColors.darkPrimaryContainer,
     );
   }
 
   static ThemeData _buildTheme({
     required ColorScheme colorScheme,
     required Color scaffoldBackground,
+    required Color appBarSurface,
     required Color cardBorder,
     required Color primaryAccent,
     required Color mutedText,
@@ -104,24 +107,25 @@ abstract final class AppTheme {
       headlineMedium: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
+        letterSpacing: -0.6,
         color: bodyText,
       ),
       headlineSmall: TextStyle(
         fontSize: 23,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
+        letterSpacing: -0.35,
         color: bodyText,
       ),
       titleLarge: TextStyle(
         fontSize: 19,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
+        letterSpacing: -0.25,
         color: bodyText,
       ),
       titleMedium: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
         color: bodyText,
       ),
       titleSmall: TextStyle(
@@ -131,7 +135,7 @@ abstract final class AppTheme {
       ),
       bodyLarge: TextStyle(
         fontSize: 15,
-        height: 1.48,
+        height: 1.5,
         color: bodyText,
       ),
       bodyMedium: TextStyle(
@@ -157,6 +161,7 @@ abstract final class AppTheme {
       labelSmall: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
         color: mutedText,
       ),
     );
@@ -167,20 +172,24 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: scaffoldBackground,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: scaffoldBackground,
+        backgroundColor: appBarSurface,
         foregroundColor: bodyText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 1,
+        shadowColor: Colors.black.withValues(alpha: 0.06),
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontSize: 20,
+          fontSize: 19,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
+          letterSpacing: -0.25,
           color: bodyText,
         ),
+        shape: Border(bottom: BorderSide(color: cardBorder, width: 1)),
       ),
       cardTheme: CardThemeData(
         color: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -192,12 +201,13 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
+          elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: 14,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.sm),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -205,15 +215,22 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: colorScheme.primary,
-          side: BorderSide(color: colorScheme.primary, width: 1.2),
+          side: BorderSide(color: cardBorder, width: 1.2),
+          backgroundColor: colorScheme.surface,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: 14,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.sm),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primaryAccent,
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -225,16 +242,16 @@ abstract final class AppTheme {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: cardBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -243,8 +260,13 @@ abstract final class AppTheme {
         side: BorderSide(color: cardBorder),
         labelStyle: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: bodyText,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: primaryAccent,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -252,8 +274,10 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navSurface,
+        surfaceTintColor: Colors.transparent,
         indicatorColor: navIndicator,
-        elevation: 1,
+        height: 70,
+        elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return TextStyle(
@@ -274,8 +298,21 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primary,
         foregroundColor: colorScheme.onPrimary,
+        elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.inkNavy,
+        contentTextStyle: const TextStyle(
+          color: AppColors.surfaceWhite,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );

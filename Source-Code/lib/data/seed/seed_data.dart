@@ -15,7 +15,7 @@ abstract final class SeedData {
       overview:
           'Diagnose everyday water leaks, restore proper flow, and swap worn seals before minor drips become costly damage.',
       icon: Icons.water_drop_rounded,
-      accentColor: Color(0xFF1F6E8C),
+      accentColor: Color(0xFF155EEF),
       safetyTip:
           'Always close the local shut-off valve and relieve water pressure before loosening any fitting.',
       essentialTools: [
@@ -37,7 +37,7 @@ abstract final class SeedData {
       overview:
           'Safe, step-by-step checks for tripped circuits, loose wall plates, flickering fixtures, and GFCI resets.',
       icon: Icons.bolt_rounded,
-      accentColor: Color(0xFFD4742C),
+      accentColor: Color(0xFF0E7490),
       safetyTip:
           'Shut off power at the breaker panel and verify zero voltage with a non-contact tester before touching wiring.',
       essentialTools: [
@@ -59,7 +59,7 @@ abstract final class SeedData {
       overview:
           'Keep essential household machines efficient by clearing filters, inspecting seals, and resolving drainage stalls.',
       icon: Icons.kitchen_rounded,
-      accentColor: Color(0xFF3E7068),
+      accentColor: Color(0xFF1D4ED8),
       safetyTip:
           'Unplug the appliance from the wall outlet or switch off its dedicated breaker before opening access panels.',
       essentialTools: [
@@ -81,7 +81,7 @@ abstract final class SeedData {
       overview:
           'Realign sagging interior doors, silence squeaking hinges, and reinforce loose cabinet pulls with lasting fixes.',
       icon: Icons.door_front_door_rounded,
-      accentColor: Color(0xFF8C5B35),
+      accentColor: Color(0xFF334E88),
       safetyTip:
           'Wear safety glasses when driving screws overhead or sanding rough wood edges.',
       essentialTools: [
@@ -103,7 +103,7 @@ abstract final class SeedData {
       overview:
           'Erase anchor holes, refresh failing bathroom caulk lines, and blend touch-up paint cleanly without flashing.',
       icon: Icons.format_paint_rounded,
-      accentColor: Color(0xFF5D6B8E),
+      accentColor: Color(0xFF2E6CE6),
       safetyTip:
           'Ensure steady ventilation when sanding spackle or applying silicone sealants.',
       essentialTools: [
@@ -125,7 +125,7 @@ abstract final class SeedData {
       overview:
           'Improve indoor air quality, balance warm and cool rooms, and cut unnecessary energy waste through routine upkeep.',
       icon: Icons.air_rounded,
-      accentColor: Color(0xFF2F7D57),
+      accentColor: Color(0xFF0B63CE),
       safetyTip:
           'Turn the thermostat to OFF before removing return grates or changing furnace/air handler filters.',
       essentialTools: [

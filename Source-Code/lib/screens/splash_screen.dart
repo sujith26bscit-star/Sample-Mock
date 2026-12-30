@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_colors.dart';
 import '../state/mendora_controller.dart';
 import 'app_shell.dart';
 
@@ -54,49 +55,89 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: colors.primary,
-      body: Center(
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  color: colors.onPrimary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: colors.onPrimary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Icon(
-                  Icons.build_circle_rounded,
-                  size: 46,
-                  color: colors.onPrimary,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                AppConstants.appName,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: colors.onPrimary,
-                  letterSpacing: 0.4,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                AppConstants.appTagline,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onPrimary.withValues(alpha: 0.85),
-                ),
-              ),
-            ],
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.royalBlue, AppColors.deepNavy],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -90,
+              right: -70,
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -110,
+              left: -80,
+              child: Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.skyBlue.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+            Center(
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 92,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.build_circle_rounded,
+                        size: 50,
+                        color: AppColors.royalBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      AppConstants.appName,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        letterSpacing: 0.3,
+                        fontSize: 32,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppConstants.appTagline,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.86),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

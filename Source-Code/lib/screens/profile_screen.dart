@@ -54,44 +54,74 @@ class ProfileScreen extends StatelessWidget {
             children: [
               Text('Profile & Settings', style: theme.textTheme.headlineSmall),
               const SizedBox(height: AppSpacing.md),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: colors.primaryContainer,
-                            child: Icon(
-                              Icons.handyman_rounded,
-                              color: colors.primary,
-                              size: 26,
-                            ),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: theme.brightness == Brightness.dark
+                        ? const [Color(0xFF12367A), Color(0xFF0C224C)]
+                        : [colors.primary, const Color(0xFF0F3D99)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Home Maintainer',
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  '${controller.experienceLevel.label} level • Offline-ready',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
+                          child: Icon(
+                            Icons.handyman_rounded,
+                            color: theme.brightness == Brightness.dark
+                                ? const Color(0xFF0F3D99)
+                                : colors.primary,
+                            size: 26,
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Home Maintainer',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                '${controller.experienceLevel.label} level • Offline-ready',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 12,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      const Divider(),
-                      const SizedBox(height: 12),
-                      Row(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.16),
+                        ),
+                      ),
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _ProfileStat(
@@ -112,8 +142,8 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -222,9 +252,17 @@ class _ProfileStat extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Text(value, style: theme.textTheme.titleLarge),
+        Text(
+          value,
+          style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: theme.textTheme.bodySmall),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: Colors.white.withValues(alpha: 0.78),
+          ),
+        ),
       ],
     );
   }

@@ -20,7 +20,7 @@ void main() {
 
     // Home screen visible
     expect(find.text('Recommended for You'), findsOneWidget);
-    expect(find.text('Repair Progress'), findsOneWidget);
+    expect(find.text('REPAIR OVERVIEW'), findsOneWidget);
 
     // Navigate to Topics tab
     await tester.tap(find.text('Topics'));
