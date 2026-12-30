@@ -118,6 +118,27 @@ void main() {
       expect(controller.stepProgressFor(guide), greaterThan(0));
     });
 
+    test('registers and signs out a user profile cleanly', () {
+      expect(controller.isRegistered, isFalse);
+
+      controller.registerUser(
+        name: '  Maya Patel ',
+        email: 'MAYA@Example.com ',
+        phone: '+1 555 204 8899',
+      );
+
+      expect(controller.isRegistered, isTrue);
+      expect(controller.userProfile?.name, 'Maya Patel');
+      expect(controller.userProfile?.email, 'maya@example.com');
+      expect(controller.userProfile?.phone, '+1 555 204 8899');
+      expect(controller.userProfile?.initials, 'MP');
+      expect(controller.hasCompletedOnboarding, isTrue);
+
+      controller.signOut();
+      expect(controller.isRegistered, isFalse);
+      expect(controller.userProfile, isNull);
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

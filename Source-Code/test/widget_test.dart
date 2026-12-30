@@ -37,6 +37,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.hasCompletedOnboarding, isTrue);
 
+    // Registration screen renders all 4 required fields
+    expect(find.text('Create Your Account'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Full Name'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Email Address'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Phone Number'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Password'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Alex Morgan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email Address'),
+      'alex@mendora.app',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Phone Number'),
+      '+1 555 019 2834',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'StrongPass#1',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Strong'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(CheckboxListTile),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilledButton, 'Create Account'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pumpAndSettle();
+    expect(controller.isRegistered, isTrue);
+    expect(controller.userProfile?.name, 'Alex Morgan');
+
     // Home screen visible
     expect(find.text('Recommended for You'), findsOneWidget);
     expect(find.text('REPAIR OVERVIEW'), findsOneWidget);

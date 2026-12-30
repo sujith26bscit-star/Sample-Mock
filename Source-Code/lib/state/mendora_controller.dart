@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_topic.dart';
+import '../data/models/user_profile.dart';
 import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
 
@@ -26,6 +27,7 @@ class MendoraController extends ChangeNotifier {
   bool _isDarkMode = false;
   bool _safetyRemindersEnabled = true;
   bool _hasCompletedOnboarding = false;
+  UserProfile? _userProfile;
   ExperienceLevel _experienceLevel = ExperienceLevel.beginner;
   int _customCounter = 200;
 
@@ -68,6 +70,8 @@ class MendoraController extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   bool get safetyRemindersEnabled => _safetyRemindersEnabled;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  UserProfile? get userProfile => _userProfile;
+  bool get isRegistered => _userProfile != null;
   ExperienceLevel get experienceLevel => _experienceLevel;
 
   int get completedCount =>
@@ -411,6 +415,27 @@ class MendoraController extends ChangeNotifier {
   void completeOnboarding() {
     if (_hasCompletedOnboarding) return;
     _hasCompletedOnboarding = true;
+    notifyListeners();
+  }
+
+  void registerUser({
+    required String name,
+    required String email,
+    required String phone,
+  }) {
+    _userProfile = UserProfile(
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      createdAt: DateTime.now(),
+    );
+    _hasCompletedOnboarding = true;
+    notifyListeners();
+  }
+
+  void signOut() {
+    if (_userProfile == null) return;
+    _userProfile = null;
     notifyListeners();
   }
 

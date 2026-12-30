@@ -4,6 +4,7 @@ import '../core/constants/app_constants.dart';
 import '../core/utils/formatters.dart';
 import '../state/mendora_controller.dart';
 import 'onboarding_screen.dart';
+import 'register_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.controller});
@@ -48,6 +49,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (context, _) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
+        final user = controller.userProfile;
 
         return SafeArea(
           child: ListView(
@@ -74,17 +76,28 @@ class ProfileScreen extends StatelessWidget {
                         Container(
                           width: 52,
                           height: 52,
+                          alignment: Alignment.center,
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            Icons.handyman_rounded,
-                            color: theme.brightness == Brightness.dark
-                                ? const Color(0xFF0F3D99)
-                                : colors.primary,
-                            size: 26,
-                          ),
+                          child: user != null
+                              ? Text(
+                                  user.initials,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: theme.brightness == Brightness.dark
+                                        ? const Color(0xFF0F3D99)
+                                        : colors.primary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.handyman_rounded,
+                                  color: theme.brightness == Brightness.dark
+                                      ? const Color(0xFF0F3D99)
+                                      : colors.primary,
+                                  size: 26,
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -92,17 +105,21 @@ class ProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Home Maintainer',
+                                user?.name ?? 'Home Maintainer',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
-                                '${controller.experienceLevel.label} level • Offline-ready',
+                                user != null
+                                    ? '${user.email} • ${user.phone}'
+                                    : '${controller.experienceLevel.label} level • Offline-ready',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: Colors.white.withValues(alpha: 0.8),
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
@@ -212,6 +229,46 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    if (user == null)
+                      ListTile(
+                        leading: Icon(
+                          Icons.person_add_alt_1_rounded,
+                          color: colors.primary,
+                        ),
+                        title: const Text('Create Account'),
+                        subtitle: const Text(
+                          'Register with your name, email, and phone',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => RegisterScreen(
+                                controller: controller,
+                                isModal: true,
+                              ),
+                            ),
+                          );
+                        },
+                      )
+                    else
+                      ListTile(
+                        leading: Icon(
+                          Icons.logout_rounded,
+                          color: colors.primary,
+                        ),
+                        title: const Text('Sign Out'),
+                        subtitle: Text('Signed in as ${user.email}'),
+                        onTap: () {
+                          controller.signOut();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Signed out of your Mendora account.'),
+                            ),
+                          );
+                        },
+                      ),
+                    const Divider(),
                     ListTile(
                       leading: Icon(
                         Icons.slideshow_rounded,
