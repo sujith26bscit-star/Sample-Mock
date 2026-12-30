@@ -8,6 +8,7 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/mendora_logo.dart';
 import '../widgets/progress_summary_card.dart';
 import '../widgets/recommendation_card.dart';
+import '../widgets/search_suggestions_bar.dart';
 import 'add_work_sheet.dart';
 import 'favorites_screen.dart';
 import 'guide_detail_screen.dart';
@@ -253,6 +254,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 )
                               : null,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      SearchSuggestionsBar(
+                        activeQuery: controller.searchQuery,
+                        onSelectQuery: (query) {
+                          _searchController.text = query;
+                          controller.setSearchQuery(query);
+                        },
                       ),
                       const SizedBox(height: 14),
                       // Quick actions row
