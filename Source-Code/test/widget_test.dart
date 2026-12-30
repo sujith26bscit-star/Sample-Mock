@@ -60,9 +60,10 @@ void main() {
     expect(controller.isRegistered, isTrue);
     expect(controller.userProfile?.email, 'demo@mendora.app');
 
-    // Home screen visible
-    expect(find.text('Recommended for You'), findsOneWidget);
+    // Home dashboard visible with overview, categories, and recommendations
     expect(find.text('REPAIR OVERVIEW'), findsOneWidget);
+    expect(find.text('Browse Categories'), findsOneWidget);
+    expect(find.text('Recommended for You'), findsOneWidget);
 
     // Navigate to Topics tab
     await tester.tap(find.text('Topics'));

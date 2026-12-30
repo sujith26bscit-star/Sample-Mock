@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
+import '../data/models/repair_recommendation.dart';
 import '../state/mendora_controller.dart';
+import '../widgets/category_quick_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/mendora_logo.dart';
 import '../widgets/progress_summary_card.dart';
 import '../widgets/recommendation_card.dart';
+import 'add_work_sheet.dart';
 import 'guide_detail_screen.dart';
+import 'topic_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -33,6 +37,49 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  String _greeting(MendoraController controller) {
+    final hour = DateTime.now().hour;
+    final salutation = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final name = controller.userProfile?.name.trim() ?? '';
+    if (name.isEmpty) return salutation;
+    final firstName = name.split(RegExp(r'\s+')).first;
+    return '$salutation, $firstName';
+  }
+
+  RepairRecommendation? _activeRecommendation(MendoraController controller) {
+    for (final rec in controller.recommendations) {
+      if (controller.statusForRecommendation(rec.id) ==
+          RepairStatus.inProgress) {
+        return rec;
+      }
+    }
+    return null;
+  }
+
+  void _openGuide(RepairRecommendation rec) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GuideDetailScreen(
+          controller: widget.controller,
+          recommendation: rec,
+        ),
+      ),
+    );
+  }
+
+  void _openLogRepairSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AddWorkSheet(controller: widget.controller),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
@@ -42,7 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
+        final topics = controller.topics;
         final recommendations = controller.filteredRecommendations;
+        final activeGuide = _activeRecommendation(controller);
 
         return SafeArea(
           child: CustomScrollView(
@@ -58,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Dashboard header
                       Row(
                         children: [
                           const MendoraLogoMark(
@@ -70,12 +120,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  AppConstants.appName,
-                                  style: theme.textTheme.headlineSmall,
+                                  _greeting(controller),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
-                                  'Professional repair assistant',
-                                  style: theme.textTheme.bodySmall,
+                                  AppConstants.appName,
+                                  style: theme.textTheme.headlineSmall,
                                 ),
                               ],
                             ),
@@ -88,9 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             decoration: BoxDecoration(
                               color: colors.primaryContainer,
                               borderRadius: BorderRadius.circular(AppRadii.pill),
-                              border: Border.all(
-                                color: colors.outline,
-                              ),
+                              border: Border.all(color: colors.outline),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -114,6 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      // Executive overview hero card
                       ProgressSummaryCard(
                         completedCount: controller.completedCount,
                         inProgressCount: controller.inProgressCount,
@@ -123,13 +177,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         onViewLog: widget.onOpenWorkLog,
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      // Search bar
                       TextField(
                         controller: _searchController,
                         onChanged: controller.setSearchQuery,
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
                           hintText: 'Search faucet, outlet, door, filter...',
-                          prefixIcon: const Icon(Icons.search_rounded),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: colors.primary,
+                          ),
                           suffixIcon: controller.searchQuery.isNotEmpty
                               ? IconButton(
                                   tooltip: 'Clear search',
@@ -142,7 +200,135 @@ class _HomeScreenState extends State<HomeScreen> {
                               : null,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
+                      // Quick actions row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _QuickActionButton(
+                              icon: Icons.add_task_rounded,
+                              label: 'Log a Repair',
+                              subtitle: 'Track finished work',
+                              onTap: _openLogRepairSheet,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _QuickActionButton(
+                              icon: Icons.play_circle_outline_rounded,
+                              label: activeGuide != null
+                                  ? 'Resume Active'
+                                  : 'Top Guide',
+                              subtitle: activeGuide != null
+                                  ? 'Pick up where left off'
+                                  : 'Highest priority fix',
+                              onTap: () {
+                                final target = activeGuide ??
+                                    (controller.recommendations.isNotEmpty
+                                        ? controller.recommendations.first
+                                        : null);
+                                if (target != null) _openGuide(target);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Categories carousel
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Browse Categories',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          TextButton(
+                            onPressed: widget.onOpenTopics,
+                            child: const Text('See All'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 122,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: topics.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final topic = topics[index];
+                            final guides =
+                                controller.recommendationsForTopic(topic.id);
+                            final done = guides
+                                .where(
+                                  (g) =>
+                                      controller.statusForRecommendation(g.id) ==
+                                      RepairStatus.completed,
+                                )
+                                .length;
+                            return CategoryQuickTile(
+                              topic: topic,
+                              guideCount: guides.length,
+                              completedCount: done,
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => TopicDetailScreen(
+                                      controller: controller,
+                                      topic: topic,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      // Continue active repair spotlight
+                      if (activeGuide != null &&
+                          controller.searchQuery.isEmpty) ...[
+                        const SizedBox(height: 18),
+                        _ActiveRepairSpotlight(
+                          title: activeGuide.title,
+                          topicName:
+                              controller.topicById(activeGuide.topicId).name,
+                          doneSteps:
+                              controller.completedStepsFor(activeGuide.id).length,
+                          totalSteps: activeGuide.steps.length,
+                          progress: controller.stepProgressFor(activeGuide),
+                          onContinue: () => _openGuide(activeGuide),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      // Recommendations header + difficulty filter pills
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Recommended for You',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.pill),
+                            ),
+                            child: Text(
+                              '${recommendations.length}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -167,20 +353,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Recommended for You',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          TextButton(
-                            onPressed: widget.onOpenTopics,
-                            child: const Text('Browse Topics'),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -204,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.md,
-                    0,
+                    AppSpacing.sm,
                     AppSpacing.md,
                     AppSpacing.lg,
                   ),
@@ -219,16 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         topic: topic,
                         status: controller.statusForRecommendation(rec.id),
                         stepProgress: controller.stepProgressFor(rec),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => GuideDetailScreen(
-                                controller: controller,
-                                recommendation: rec,
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openGuide(rec),
                         onToggleSave: () =>
                             controller.toggleSaveRecommendation(rec),
                       );
@@ -239,6 +402,172 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _QuickActionButton extends StatelessWidget {
+  const _QuickActionButton({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: colors.primary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveRepairSpotlight extends StatelessWidget {
+  const _ActiveRepairSpotlight({
+    required this.title,
+    required this.topicName,
+    required this.doneSteps,
+    required this.totalSteps,
+    required this.progress,
+    required this.onContinue,
+  });
+
+  final String title;
+  final String topicName;
+  final int doneSteps;
+  final int totalSteps;
+  final double progress;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.timelapse_rounded, size: 16, color: colors.primary),
+              const SizedBox(width: 6),
+              Text(
+                'CONTINUE • ${topicName.toUpperCase()}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '$doneSteps/$totalSteps steps',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: colors.surface,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: onContinue,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
+                child: const Text('Resume'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
