@@ -24,6 +24,7 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
   final _searchController = TextEditingController();
   String? _selectedCategoryId;
   bool _openOnly = false;
+  bool _emergencyOnly = false;
   _ShopSort _sortBy = _ShopSort.nearest;
 
   @override
@@ -47,6 +48,9 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
     final filtered = shops.where((shop) {
       if (radius != null && shop.distanceKm > radius) return false;
       if (_openOnly && !shop.isOpenNow) return false;
+      if (_emergencyOnly && !shop.hours.toLowerCase().contains('24/7')) {
+        return false;
+      }
       if (_selectedCategoryId != null &&
           !shop.categoryIds.contains(_selectedCategoryId)) {
         return false;
@@ -434,6 +438,13 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                                     setState(() => _openOnly = value),
                               ),
                               const SizedBox(width: 8),
+                              FilterChip(
+                                label: const Text('24/7'),
+                                selected: _emergencyOnly,
+                                onSelected: (value) =>
+                                    setState(() => _emergencyOnly = value),
+                              ),
+                              const SizedBox(width: 8),
                               ChoiceChip(
                                 label: const Text('Nearest'),
                                 selected: _sortBy == _ShopSort.nearest,
@@ -495,6 +506,7 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                         setState(() {
                           _selectedCategoryId = null;
                           _openOnly = false;
+                          _emergencyOnly = false;
                         });
                       },
                     ),
