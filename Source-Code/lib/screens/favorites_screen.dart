@@ -63,6 +63,9 @@ class FavoritesScreen extends StatelessWidget {
                             topic: topic,
                             status: controller.statusForRecommendation(rec.id),
                             isFavorite: true,
+                            averageRating:
+                                controller.guideAverageRating(rec.id),
+                            ratingCount: controller.guideRatingCount(rec.id),
                             stepProgress: controller.stepProgressFor(rec),
                             onTap: () {
                               Navigator.of(context).push(
@@ -105,10 +108,14 @@ class FavoritesScreen extends StatelessWidget {
                           final labels = shop.categoryIds
                               .map((id) => controller.topicById(id).name)
                               .toList();
+                          final ratingSummary =
+                              controller.shopRatingSummary(shop);
                           return LocalRepairShopCard(
                             shop: shop,
                             categoryLabels: labels,
                             isFavorite: true,
+                            displayRating: ratingSummary.rating,
+                            displayReviewCount: ratingSummary.reviewCount,
                             onToggleFavorite: () =>
                                 controller.toggleFavoriteShop(shop.id),
                             onCall: () {

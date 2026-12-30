@@ -14,6 +14,9 @@ class LocalRepairShopCard extends StatelessWidget {
     required this.onLogVisit,
     this.isFavorite = false,
     this.onToggleFavorite,
+    this.displayRating,
+    this.displayReviewCount,
+    this.onRateShop,
   });
 
   final LocalRepairShop shop;
@@ -23,6 +26,9 @@ class LocalRepairShopCard extends StatelessWidget {
   final VoidCallback onLogVisit;
   final bool isFavorite;
   final VoidCallback? onToggleFavorite;
+  final double? displayRating;
+  final int? displayReviewCount;
+  final VoidCallback? onRateShop;
 
   @override
   Widget build(BuildContext context) {
@@ -83,23 +89,37 @@ class LocalRepairShopCard extends StatelessWidget {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 15,
-                                color: Color(0xFFF59E0B),
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount})',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.onSurface,
-                                  fontWeight: FontWeight.w700,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: onRateShop,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 15,
+                                  color: Color(0xFFF59E0B),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${(displayRating ?? shop.rating).toStringAsFixed(1)} (${displayReviewCount ?? shop.reviewCount})',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (onRateShop != null) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Rate',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                           Text(
                             '• ${shop.distanceKm.toStringAsFixed(1)} km',

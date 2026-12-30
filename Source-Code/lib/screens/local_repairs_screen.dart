@@ -6,6 +6,7 @@ import '../data/services/location_service.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/local_repair_shop_card.dart';
+import '../widgets/star_rating_bar.dart';
 import 'submit_recommendation_screen.dart';
 
 class LocalRepairsScreen extends StatefulWidget {
@@ -142,6 +143,49 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
         );
       },
     );
+  }
+
+  Future<void> _showRateShopDialog(LocalRepairShop shop) async {
+    var selectedStars = widget.controller.userShopRating(shop.id) ?? 5;
+    final confirmed = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Rate ${shop.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StarRatingBar(
+                rating: selectedStars,
+                onRate: (stars) =>
+                    setDialogState(() => selectedStars = stars),
+              ),
+              const SizedBox(height: 6),
+              Text(StarRatingBar.labelFor(selectedStars)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(selectedStars),
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != null && mounted) {
+      widget.controller.rateShop(shop.id, confirmed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Rated ${shop.name} $confirmed/5 stars.'),
+        ),
+      );
+    }
   }
 
   void _logShopVisit(LocalRepairShop shop) {
@@ -471,10 +515,15 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                         final labels = shop.categoryIds
                             .map((id) => controller.topicById(id).name)
                             .toList();
+                        final ratingSummary =
+                            controller.shopRatingSummary(shop);
                         return LocalRepairShopCard(
                           shop: shop,
                           categoryLabels: labels,
                           isFavorite: controller.isShopFavorite(shop.id),
+                          displayRating: ratingSummary.rating,
+                          displayReviewCount: ratingSummary.reviewCount,
+                          onRateShop: () => _showRateShopDialog(shop),
                           onToggleFavorite: () =>
                               controller.toggleFavoriteShop(shop.id),
                           onCall: () {

@@ -147,6 +147,8 @@ class TopicDetailScreen extends StatelessWidget {
                   topic: topic,
                   status: controller.statusForRecommendation(guide.id),
                   isFavorite: controller.isGuideFavorite(guide.id),
+                  averageRating: controller.guideAverageRating(guide.id),
+                  ratingCount: controller.guideRatingCount(guide.id),
                   stepProgress: controller.stepProgressFor(guide),
                   onTap: () {
                     Navigator.of(context).push(

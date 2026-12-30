@@ -496,6 +496,33 @@ void main() {
       expect(controller.totalCommentCountForGuide(guideId), initialCount);
     });
 
+    test('handles 5-star ratings and updates averages without double counting', () {
+      const guideId = 'rec-mobile-charging-port';
+      final initialCount = controller.guideRatingCount(guideId);
+
+      controller.rateGuide(guideId, 5);
+      expect(controller.userGuideRating(guideId), 5);
+      expect(controller.guideRatingCount(guideId), initialCount + 1);
+
+      // Updating an existing user rating replaces it instead of adding again.
+      controller.rateGuide(guideId, 3);
+      expect(controller.userGuideRating(guideId), 3);
+      expect(controller.guideRatingCount(guideId), initialCount + 1);
+
+      controller.clearGuideRating(guideId);
+      expect(controller.userGuideRating(guideId), isNull);
+      expect(controller.guideRatingCount(guideId), initialCount);
+
+      final shop = controller.localRepairs.first;
+      final beforeShopCount = shop.reviewCount;
+      controller.rateShop(shop.id, 5);
+      expect(
+        controller.shopRatingSummary(shop).reviewCount,
+        beforeShopCount + 1,
+      );
+      expect(controller.userShopRating(shop.id), 5);
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

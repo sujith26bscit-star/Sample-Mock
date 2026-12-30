@@ -613,6 +613,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         topic: topic,
                         status: controller.statusForRecommendation(rec.id),
                         isFavorite: controller.isGuideFavorite(rec.id),
+                        averageRating: controller.guideAverageRating(rec.id),
+                        ratingCount: controller.guideRatingCount(rec.id),
                         stepProgress: controller.stepProgressFor(rec),
                         onTap: () => _openGuide(rec),
                         onToggleSave: () =>

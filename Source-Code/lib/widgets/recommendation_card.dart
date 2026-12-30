@@ -5,6 +5,7 @@ import '../core/utils/formatters.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_topic.dart';
 import 'difficulty_chip.dart';
+import 'star_rating_bar.dart';
 import 'status_badge.dart';
 
 class RecommendationCard extends StatelessWidget {
@@ -17,12 +18,16 @@ class RecommendationCard extends StatelessWidget {
     required this.onToggleSave,
     this.status,
     this.isFavorite,
+    this.averageRating,
+    this.ratingCount,
   });
 
   final RepairRecommendation recommendation;
   final RepairTopic topic;
   final RepairStatus? status;
   final bool? isFavorite;
+  final double? averageRating;
+  final int? ratingCount;
   final double stepProgress;
   final VoidCallback onTap;
   final VoidCallback onToggleSave;
@@ -141,6 +146,11 @@ class RecommendationCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   DifficultyBadge(difficulty: recommendation.difficulty),
+                  if (averageRating != null && ratingCount != null)
+                    RatingSummaryBadge(
+                      rating: averageRating!,
+                      reviewCount: ratingCount!,
+                    ),
                   _MetaPill(
                     icon: Icons.schedule_rounded,
                     label: Formatters.durationMinutes(

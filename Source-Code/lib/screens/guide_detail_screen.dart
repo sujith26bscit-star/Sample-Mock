@@ -7,6 +7,7 @@ import '../data/models/repair_recommendation.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/comments_section.dart';
 import '../widgets/difficulty_chip.dart';
+import '../widgets/star_rating_bar.dart';
 import '../widgets/status_badge.dart';
 
 class GuideDetailScreen extends StatelessWidget {
@@ -306,6 +307,11 @@ class GuideDetailScreen extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
               const SizedBox(height: AppSpacing.lg),
+              _GuideRatingCard(
+                controller: controller,
+                guideId: recommendation.id,
+              ),
+              const SizedBox(height: AppSpacing.lg),
               CommentsSection(
                 controller: controller,
                 guideId: recommendation.id,
@@ -363,6 +369,100 @@ class GuideDetailScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _GuideRatingCard extends StatelessWidget {
+  const _GuideRatingCard({
+    required this.controller,
+    required this.guideId,
+  });
+
+  final MendoraController controller;
+  final String guideId;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final avg = controller.guideAverageRating(guideId);
+    final count = controller.guideRatingCount(guideId);
+    final myStars = controller.userGuideRating(guideId) ?? 0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rate This Guide',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        StarRatingBar.labelFor(myStars),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: myStars > 0
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                          fontWeight:
+                              myStars > 0 ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: RatingSummaryBadge(
+                    rating: avg,
+                    reviewCount: count,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                StarRatingBar(
+                  rating: myStars,
+                  onRate: (stars) {
+                    controller.rateGuide(guideId, stars);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Thanks! You rated this guide $stars/5.',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (myStars > 0)
+                  TextButton(
+                    onPressed: () => controller.clearGuideRating(guideId),
+                    child: const Text('Clear'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

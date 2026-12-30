@@ -59,6 +59,9 @@ class MendoraController extends ChangeNotifier {
   final Set<String> _favoriteShopIds = {};
   final Set<String> _likedGuideIds = {};
   final Map<String, int> _baseGuideLikes = {};
+  final Map<String, ({double avg, int count})> _baseGuideRatings = {};
+  final Map<String, int> _userGuideRatings = {};
+  final Map<String, int> _userShopRatings = {};
   final Map<String, List<GuideComment>> _commentsByGuide = {};
 
   String _searchQuery = '';
@@ -81,6 +84,8 @@ class MendoraController extends ChangeNotifier {
     _favoriteGuideIds.clear();
     _favoriteShopIds.clear();
     _likedGuideIds.clear();
+    _userGuideRatings.clear();
+    _userShopRatings.clear();
     _seedEngagementData();
 
     // Sync initial step progress and favorites with seeded work records.
@@ -265,8 +270,14 @@ class MendoraController extends ChangeNotifier {
 
   void _seedEngagementData() {
     _baseGuideLikes.clear();
+    _baseGuideRatings.clear();
     for (var i = 0; i < _recommendations.length; i++) {
-      _baseGuideLikes[_recommendations[i].id] = 12 + (i * 5) % 29;
+      final id = _recommendations[i].id;
+      _baseGuideLikes[id] = 12 + (i * 5) % 29;
+      _baseGuideRatings[id] = (
+        avg: 4.3 + ((i * 2) % 7) * 0.1,
+        count: 14 + (i * 7) % 45,
+      );
     }
 
     final now = DateTime.now();
@@ -320,6 +331,52 @@ class MendoraController extends ChangeNotifier {
   }
 
   bool isGuideLiked(String guideId) => _likedGuideIds.contains(guideId);
+
+  int? userGuideRating(String guideId) => _userGuideRatings[guideId];
+
+  int guideRatingCount(String guideId) {
+    final baseCount = _baseGuideRatings[guideId]?.count ?? 0;
+    return baseCount + (_userGuideRatings.containsKey(guideId) ? 1 : 0);
+  }
+
+  double guideAverageRating(String guideId) {
+    final base = _baseGuideRatings[guideId];
+    final userStars = _userGuideRatings[guideId];
+    if (base == null) {
+      return userStars?.toDouble() ?? 0.0;
+    }
+    if (userStars == null) return base.avg;
+    final totalSum = (base.avg * base.count) + userStars;
+    return totalSum / (base.count + 1);
+  }
+
+  void rateGuide(String guideId, int stars) {
+    _userGuideRatings[guideId] = stars.clamp(1, 5);
+    notifyListeners();
+  }
+
+  void clearGuideRating(String guideId) {
+    if (_userGuideRatings.remove(guideId) != null) {
+      notifyListeners();
+    }
+  }
+
+  int? userShopRating(String shopId) => _userShopRatings[shopId];
+
+  ({double rating, int reviewCount}) shopRatingSummary(LocalRepairShop shop) {
+    final userStars = _userShopRatings[shop.id];
+    if (userStars == null) {
+      return (rating: shop.rating, reviewCount: shop.reviewCount);
+    }
+    final count = shop.reviewCount + 1;
+    final avg = ((shop.rating * shop.reviewCount) + userStars) / count;
+    return (rating: avg, reviewCount: count);
+  }
+
+  void rateShop(String shopId, int stars) {
+    _userShopRatings[shopId] = stars.clamp(1, 5);
+    notifyListeners();
+  }
 
   int guideLikeCount(String guideId) {
     final base = _baseGuideLikes[guideId] ?? 0;
