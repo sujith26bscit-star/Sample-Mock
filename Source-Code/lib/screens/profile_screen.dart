@@ -10,6 +10,7 @@ import 'edit_profile_screen.dart';
 import 'favorites_screen.dart';
 import 'learning_hub_screen.dart';
 import 'login_screen.dart';
+import 'maintenance_reminders_screen.dart';
 import 'notifications_screen.dart';
 import 'onboarding_screen.dart';
 import 'progress_tracker_screen.dart';
@@ -420,6 +421,26 @@ class ProfileScreen extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (_) =>
                                 ProgressTrackerScreen(controller: controller),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: Icon(
+                        Icons.event_repeat_rounded,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Maintenance Schedule'),
+                      subtitle: const Text(
+                        'Monthly & seasonal upkeep checklist',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const MaintenanceRemindersScreen(),
                           ),
                         );
                       },
