@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/repair_recommendation.dart';
 import '../state/mendora_controller.dart';
+import '../widgets/comments_section.dart';
 import '../widgets/difficulty_chip.dart';
 import '../widgets/status_badge.dart';
 
@@ -96,7 +97,9 @@ class GuideDetailScreen extends StatelessWidget {
         final isDark = theme.brightness == Brightness.dark;
         final topic = controller.topicById(recommendation.topicId);
         final status = controller.statusForRecommendation(recommendation.id);
-        final isSaved = status == RepairStatus.saved;
+        final isSaved = controller.isGuideFavorite(recommendation.id);
+        final isLiked = controller.isGuideLiked(recommendation.id);
+        final likeCount = controller.guideLikeCount(recommendation.id);
         final checkedTools = controller.checkedToolsFor(recommendation.id);
         final doneSteps = controller.completedStepsFor(recommendation.id);
         final progress = controller.stepProgressFor(recommendation);
@@ -105,15 +108,31 @@ class GuideDetailScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(topic.name),
             actions: [
+              TextButton.icon(
+                onPressed: () => controller.toggleLikeGuide(recommendation.id),
+                icon: Icon(
+                  isLiked ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+                  size: 18,
+                  color: isLiked ? colors.primary : colors.onSurfaceVariant,
+                ),
+                label: Text(
+                  '$likeCount',
+                  style: TextStyle(
+                    color: isLiked ? colors.primary : colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               IconButton(
-                tooltip: isSaved ? 'Remove bookmark' : 'Save guide',
+                tooltip:
+                    isSaved ? 'Remove from favorites' : 'Save to favorites',
                 onPressed: () =>
                     controller.toggleSaveRecommendation(recommendation),
                 icon: Icon(
                   isSaved
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  color: isSaved ? colors.primary : null,
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: isSaved ? const Color(0xFFE11D48) : null,
                 ),
               ),
             ],
@@ -286,6 +305,11 @@ class GuideDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
+              const SizedBox(height: AppSpacing.lg),
+              CommentsSection(
+                controller: controller,
+                guideId: recommendation.id,
+              ),
             ],
           ),
           bottomNavigationBar: SafeArea(

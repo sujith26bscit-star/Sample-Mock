@@ -463,6 +463,39 @@ void main() {
       expect(controller.totalFavoritesCount, initialFavs);
     });
 
+    test('supports guide likes, comments, nested replies, and comment likes', () {
+      const guideId = 'rec-mobile-charging-port';
+      final baseLikes = controller.guideLikeCount(guideId);
+      final initialCount = controller.totalCommentCountForGuide(guideId);
+
+      controller.toggleLikeGuide(guideId);
+      expect(controller.isGuideLiked(guideId), isTrue);
+      expect(controller.guideLikeCount(guideId), baseLikes + 1);
+
+      controller.addComment(guideId, 'Worked cleanly with a wooden pick!');
+      expect(controller.totalCommentCountForGuide(guideId), initialCount + 1);
+      final added = controller.commentsForGuide(guideId).first;
+      expect(added.isOwn, isTrue);
+
+      controller.toggleCommentLike(guideId, added.id);
+      expect(controller.commentsForGuide(guideId).first.likeCount, 1);
+      expect(controller.commentsForGuide(guideId).first.isLikedByMe, isTrue);
+
+      controller.addReply(guideId, added.id, 'Thanks for confirming!');
+      final reply = controller.commentsForGuide(guideId).first.replies.first;
+      expect(reply.text, 'Thanks for confirming!');
+      expect(controller.totalCommentCountForGuide(guideId), initialCount + 2);
+
+      controller.toggleReplyLike(guideId, added.id, reply.id);
+      expect(
+        controller.commentsForGuide(guideId).first.replies.first.likeCount,
+        1,
+      );
+
+      controller.deleteComment(guideId, added.id);
+      expect(controller.totalCommentCountForGuide(guideId), initialCount);
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

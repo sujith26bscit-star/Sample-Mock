@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/utils/geo_utils.dart';
+import '../data/models/guide_comment.dart';
 import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_step.dart';
@@ -56,6 +57,9 @@ class MendoraController extends ChangeNotifier {
   final Map<String, Set<String>> _checkedToolsByGuide = {};
   final Set<String> _favoriteGuideIds = {};
   final Set<String> _favoriteShopIds = {};
+  final Set<String> _likedGuideIds = {};
+  final Map<String, int> _baseGuideLikes = {};
+  final Map<String, List<GuideComment>> _commentsByGuide = {};
 
   String _searchQuery = '';
   String? _categoryFilter;
@@ -76,6 +80,8 @@ class MendoraController extends ChangeNotifier {
     _checkedToolsByGuide.clear();
     _favoriteGuideIds.clear();
     _favoriteShopIds.clear();
+    _likedGuideIds.clear();
+    _seedEngagementData();
 
     // Sync initial step progress and favorites with seeded work records.
     for (final record in _workRecords) {
@@ -256,6 +262,171 @@ class MendoraController extends ChangeNotifier {
 
   int get totalFavoritesCount =>
       favoriteGuides.length + favoriteShops.length;
+
+  void _seedEngagementData() {
+    _baseGuideLikes.clear();
+    for (var i = 0; i < _recommendations.length; i++) {
+      _baseGuideLikes[_recommendations[i].id] = 12 + (i * 5) % 29;
+    }
+
+    final now = DateTime.now();
+    _commentsByGuide
+      ..clear()
+      ..addAll({
+        'rec-mobile-charging-port': [
+          GuideComment(
+            id: 'cmt-101',
+            guideId: 'rec-mobile-charging-port',
+            authorName: 'Priya Nair',
+            text:
+                'A wooden toothpick pulled out a surprising ball of lint. Fast charging started working right away!',
+            createdAt: now.subtract(const Duration(days: 1)),
+            likeCount: 14,
+            replies: [
+              CommentReply(
+                id: 'rep-101',
+                authorName: 'Daniel Brooks',
+                text:
+                    'Same here — avoiding metal needles definitely saved my connector pins.',
+                createdAt: now.subtract(const Duration(hours: 16)),
+                likeCount: 6,
+              ),
+            ],
+          ),
+        ],
+        'rec-leaky-faucet': [
+          GuideComment(
+            id: 'cmt-102',
+            guideId: 'rec-leaky-faucet',
+            authorName: 'Marcus Chen',
+            text:
+                'Taking a phone photo before pulling the retaining clip made reassembly super easy.',
+            createdAt: now.subtract(const Duration(days: 2)),
+            likeCount: 9,
+          ),
+        ],
+        'rec-laptop-overheat': [
+          GuideComment(
+            id: 'cmt-103',
+            guideId: 'rec-laptop-overheat',
+            authorName: 'Sofia Alvarez',
+            text:
+                'CPU temps dropped almost 12°C after clearing the exhaust fins and holding the fan blades still.',
+            createdAt: now.subtract(const Duration(days: 3)),
+            likeCount: 18,
+          ),
+        ],
+      });
+  }
+
+  bool isGuideLiked(String guideId) => _likedGuideIds.contains(guideId);
+
+  int guideLikeCount(String guideId) {
+    final base = _baseGuideLikes[guideId] ?? 0;
+    return base + (_likedGuideIds.contains(guideId) ? 1 : 0);
+  }
+
+  void toggleLikeGuide(String guideId) {
+    if (_likedGuideIds.contains(guideId)) {
+      _likedGuideIds.remove(guideId);
+    } else {
+      _likedGuideIds.add(guideId);
+    }
+    notifyListeners();
+  }
+
+  List<GuideComment> commentsForGuide(String guideId) {
+    return List.unmodifiable(_commentsByGuide[guideId] ?? const []);
+  }
+
+  int totalCommentCountForGuide(String guideId) {
+    final list = _commentsByGuide[guideId];
+    if (list == null) return 0;
+    return list.fold(0, (sum, c) => sum + 1 + c.replies.length);
+  }
+
+  String get _activeAuthorName {
+    final name = _userProfile?.name.trim() ?? '';
+    return name.isNotEmpty ? name : 'Home Maintainer';
+  }
+
+  void addComment(String guideId, String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    _customCounter += 1;
+    final list = _commentsByGuide.putIfAbsent(guideId, () => []);
+    list.insert(
+      0,
+      GuideComment(
+        id: 'cmt-user-$_customCounter',
+        guideId: guideId,
+        authorName: _activeAuthorName,
+        text: clean,
+        createdAt: DateTime.now(),
+        isOwn: true,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteComment(String guideId, String commentId) {
+    final list = _commentsByGuide[guideId];
+    if (list == null) return;
+    list.removeWhere((c) => c.id == commentId);
+    notifyListeners();
+  }
+
+  void toggleCommentLike(String guideId, String commentId) {
+    final list = _commentsByGuide[guideId];
+    if (list == null) return;
+    final idx = list.indexWhere((c) => c.id == commentId);
+    if (idx == -1) return;
+    final current = list[idx];
+    final nextLiked = !current.isLikedByMe;
+    list[idx] = current.copyWith(
+      isLikedByMe: nextLiked,
+      likeCount: (current.likeCount + (nextLiked ? 1 : -1)).clamp(0, 99999),
+    );
+    notifyListeners();
+  }
+
+  void addReply(String guideId, String commentId, String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final list = _commentsByGuide[guideId];
+    if (list == null) return;
+    final idx = list.indexWhere((c) => c.id == commentId);
+    if (idx == -1) return;
+    _customCounter += 1;
+    final current = list[idx];
+    final reply = CommentReply(
+      id: 'rep-user-$_customCounter',
+      authorName: _activeAuthorName,
+      text: clean,
+      createdAt: DateTime.now(),
+      isOwn: true,
+    );
+    list[idx] = current.copyWith(replies: [...current.replies, reply]);
+    notifyListeners();
+  }
+
+  void toggleReplyLike(String guideId, String commentId, String replyId) {
+    final list = _commentsByGuide[guideId];
+    if (list == null) return;
+    final idx = list.indexWhere((c) => c.id == commentId);
+    if (idx == -1) return;
+    final current = list[idx];
+    final updatedReplies = current.replies.map((reply) {
+      if (reply.id != replyId) return reply;
+      final nextLiked = !reply.isLikedByMe;
+      return reply.copyWith(
+        isLikedByMe: nextLiked,
+        likeCount: (reply.likeCount + (nextLiked ? 1 : -1)).clamp(0, 99999),
+      );
+    }).toList();
+    list[idx] = current.copyWith(replies: updatedReplies);
+    notifyListeners();
+  }
 
   void toggleFavoriteShop(String shopId) {
     if (_favoriteShopIds.contains(shopId)) {
