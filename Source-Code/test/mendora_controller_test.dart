@@ -1,8 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mendora/core/constants/app_constants.dart';
 import 'package:mendora/core/utils/formatters.dart';
+import 'package:mendora/data/models/local_repair_shop.dart';
 import 'package:mendora/data/services/auth_service.dart';
+import 'package:mendora/data/services/local_repair_service.dart';
 import 'package:mendora/state/mendora_controller.dart';
+
+class _FakeLocalRepairService implements LocalRepairService {
+  const _FakeLocalRepairService(this.shops);
+  final List<LocalRepairShop> shops;
+
+  @override
+  Future<LocalRepairsResponse> fetchLocalRepairs() async {
+    return LocalRepairsResponse(
+      shops: shops,
+      isFromFirebase: true,
+      statusNote: 'Live Firestore test data',
+    );
+  }
+}
 
 void main() {
   group('Formatters', () {
@@ -267,6 +283,38 @@ void main() {
       expect(controller.userProfile?.location, 'Portland, OR');
       expect(controller.userProfile?.avatarPresetId, isNull);
       expect(controller.userProfile?.avatarPath, '/tmp/avatar.png');
+    });
+
+    test('parses LocalRepairShop from Firestore map and syncs via service', () async {
+      final parsed = LocalRepairShop.fromMap('doc-1', {
+        'name': 'Harbor Fixers',
+        'categoryIds': ['mobile', 'laptop'],
+        'specialty': 'Display & battery repairs',
+        'address': '100 Bay St',
+        'neighborhood': 'Harbor',
+        'distanceKm': 1.4,
+        'rating': 4.9,
+        'reviewCount': 88,
+        'phone': '+1 555 111 2222',
+        'hours': 'Open until 7 PM',
+        'isOpenNow': true,
+        'isVerified': true,
+        'priceRange': '\$\$',
+      });
+
+      expect(parsed.id, 'doc-1');
+      expect(parsed.categoryIds, ['mobile', 'laptop']);
+      expect(parsed.toMap()['name'], 'Harbor Fixers');
+
+      final fbController = MendoraController(
+        localRepairService: _FakeLocalRepairService([parsed]),
+      );
+      await fbController.loadLocalRepairs();
+
+      expect(fbController.isLocalRepairsFromFirebase, isTrue);
+      expect(fbController.localRepairs.length, 1);
+      expect(fbController.localRepairs.first.name, 'Harbor Fixers');
+      fbController.dispose();
     });
 
     test('resetProgress restores initial seeded state', () {

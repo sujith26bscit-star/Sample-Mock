@@ -10,6 +10,7 @@ import '../widgets/progress_summary_card.dart';
 import '../widgets/recommendation_card.dart';
 import 'add_work_sheet.dart';
 import 'guide_detail_screen.dart';
+import 'local_repairs_screen.dart';
 import 'topic_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -77,6 +78,14 @@ class _HomeScreenState extends State<HomeScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => AddWorkSheet(controller: widget.controller),
+    );
+  }
+
+  void _openLocalRepairs() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LocalRepairsScreen(controller: widget.controller),
+      ),
     );
   }
 
@@ -215,20 +224,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _QuickActionButton(
-                              icon: Icons.play_circle_outline_rounded,
-                              label: activeGuide != null
-                                  ? 'Resume Active'
-                                  : 'Top Guide',
-                              subtitle: activeGuide != null
-                                  ? 'Pick up where left off'
-                                  : 'Highest priority fix',
-                              onTap: () {
-                                final target = activeGuide ??
-                                    (controller.recommendations.isNotEmpty
-                                        ? controller.recommendations.first
-                                        : null);
-                                if (target != null) _openGuide(target);
-                              },
+                              icon: Icons.storefront_rounded,
+                              label: 'Local Shops',
+                              subtitle: 'Firebase shop picks',
+                              onTap: _openLocalRepairs,
                             ),
                           ),
                         ],
@@ -297,6 +296,113 @@ class _HomeScreenState extends State<HomeScreen> {
                           totalSteps: activeGuide.steps.length,
                           progress: controller.stepProgressFor(activeGuide),
                           onContinue: () => _openGuide(activeGuide),
+                        ),
+                      ],
+                      // Local repair shops preview (Firebase / Firestore)
+                      if (controller.searchQuery.isEmpty &&
+                          controller.localRepairs.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Local Repair Shops',
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            TextButton(
+                              onPressed: _openLocalRepairs,
+                              child: const Text('Explore All'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 112,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: controller.localRepairs.take(4).length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 10),
+                            itemBuilder: (context, index) {
+                              final shop = controller.localRepairs[index];
+                              return SizedBox(
+                                width: 224,
+                                child: Card(
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: _openLocalRepairs,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  shop.name,
+                                                  style: theme
+                                                      .textTheme.titleSmall,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const Icon(
+                                                Icons.verified_rounded,
+                                                size: 15,
+                                                color: Color(0xFF155EEF),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            shop.specialty,
+                                            style: theme.textTheme.bodySmall,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const Spacer(),
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.star_rounded,
+                                                size: 15,
+                                                color: Color(0xFFF59E0B),
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                '${shop.rating.toStringAsFixed(1)} • ${shop.distanceKm.toStringAsFixed(1)} km',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: colors.onSurface,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                shop.isOpenNow
+                                                    ? 'Open'
+                                                    : 'Closed',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: shop.isOpenNow
+                                                      ? colors.tertiary
+                                                      : colors.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ],
                       const SizedBox(height: 20),

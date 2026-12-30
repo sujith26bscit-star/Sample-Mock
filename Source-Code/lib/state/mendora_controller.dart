@@ -1,29 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
+import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_topic.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/local_repair_service.dart';
 
 class MendoraController extends ChangeNotifier {
   MendoraController({
     MendoraRepository? repository,
     AuthService? authService,
+    LocalRepairService? localRepairService,
   })  : _repository = repository ?? const InMemoryMendoraRepository(),
-        _authService = authService ?? FirebaseAuthService() {
+        _authService = authService ?? FirebaseAuthService(),
+        _localRepairService =
+            localRepairService ?? const FirestoreLocalRepairService() {
     _loadInitialData();
     _userProfile = _authService.currentUser;
+    _localRepairs = List.of(FirestoreLocalRepairService.sampleShops);
   }
 
   final MendoraRepository _repository;
   final AuthService _authService;
+  final LocalRepairService _localRepairService;
 
   late List<RepairTopic> _topics;
   late List<RepairRecommendation> _recommendations;
   late List<WorkRecord> _workRecords;
+  late List<LocalRepairShop> _localRepairs;
+
+  bool _isLoadingLocalRepairs = false;
+  bool _isLocalRepairsFromFirebase = false;
+  String? _localRepairsStatusNote =
+      'Firestore ready • Tap refresh to sync from local_repairs collection.';
 
   final Map<String, Set<String>> _completedStepsByGuide = {};
   final Map<String, Set<String>> _checkedToolsByGuide = {};
@@ -79,6 +92,10 @@ class MendoraController extends ChangeNotifier {
   UserProfile? get userProfile => _userProfile;
   bool get isRegistered => _userProfile != null;
   bool get isFirebaseReady => _authService.isFirebaseReady;
+  List<LocalRepairShop> get localRepairs => List.unmodifiable(_localRepairs);
+  bool get isLoadingLocalRepairs => _isLoadingLocalRepairs;
+  bool get isLocalRepairsFromFirebase => _isLocalRepairsFromFirebase;
+  String? get localRepairsStatusNote => _localRepairsStatusNote;
   ExperienceLevel get experienceLevel => _experienceLevel;
 
   int get completedCount =>
@@ -547,6 +564,18 @@ class MendoraController extends ChangeNotifier {
         clearAvatarPresetId: clearAvatarPresetId,
       );
     }
+    notifyListeners();
+  }
+
+  Future<void> loadLocalRepairs() async {
+    _isLoadingLocalRepairs = true;
+    notifyListeners();
+
+    final response = await _localRepairService.fetchLocalRepairs();
+    _localRepairs = response.shops;
+    _isLocalRepairsFromFirebase = response.isFromFirebase;
+    _localRepairsStatusNote = response.statusNote;
+    _isLoadingLocalRepairs = false;
     notifyListeners();
   }
 
