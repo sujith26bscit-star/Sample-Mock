@@ -146,6 +146,25 @@ class RecommendationCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   DifficultyBadge(difficulty: recommendation.difficulty),
+                  if (recommendation.tags.contains('community'))
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Text(
+                        'Community',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
                   if (averageRating != null && ratingCount != null)
                     RatingSummaryBadge(
                       rating: averageRating!,
