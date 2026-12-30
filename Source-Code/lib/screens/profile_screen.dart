@@ -6,6 +6,7 @@ import '../state/mendora_controller.dart';
 import '../widgets/profile_avatar.dart';
 import 'edit_profile_screen.dart';
 import 'favorites_screen.dart';
+import 'learning_hub_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
@@ -288,6 +289,26 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.school_outlined,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Tutorials & Learning Hub'),
+                      subtitle: Text(
+                        '${controller.totalCompletedLessons}/${controller.totalAvailableLessons} lessons completed',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                LearningHubScreen(controller: controller),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
                     ListTile(
                       leading: const Icon(
                         Icons.favorite_outline_rounded,

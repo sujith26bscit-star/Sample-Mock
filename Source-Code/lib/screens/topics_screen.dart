@@ -4,6 +4,7 @@ import '../core/constants/app_constants.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/topic_card.dart';
+import 'learning_hub_screen.dart';
 import 'topic_detail_screen.dart';
 
 class TopicsScreen extends StatefulWidget {
@@ -63,6 +64,69 @@ class _TopicsScreenState extends State<TopicsScreen> {
                         'Topic-specific toolkits, safety guidance, and step-by-step manuals.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Learning Hub banner
+                      Card(
+                        color: colors.primaryContainer,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => LearningHubScreen(
+                                  controller: controller,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: const Icon(
+                                    Icons.school_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Tutorials & Learning Hub',
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                          color: colors.onPrimaryContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${controller.tutorials.length} tracks • ${controller.totalCompletedLessons}/${controller.totalAvailableLessons} lessons done',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 16,
+                                  color: colors.primary,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),

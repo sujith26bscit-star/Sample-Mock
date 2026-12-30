@@ -523,6 +523,25 @@ void main() {
       expect(controller.userShopRating(shop.id), 5);
     });
 
+    test('tracks repair tutorial lessons and quiz scores', () {
+      expect(controller.tutorials.length, 5);
+      final tutorial = controller.tutorials.first;
+
+      expect(controller.tutorialProgress(tutorial), 0.0);
+      for (final lesson in tutorial.lessons) {
+        controller.toggleLesson(tutorial.id, lesson.id);
+      }
+
+      expect(controller.tutorialProgress(tutorial), 1.0);
+      expect(controller.completedTutorialsCount, 1);
+
+      controller.recordQuizScore(tutorial.id, tutorial.quiz.length);
+      expect(
+        controller.quizScoreForTutorial(tutorial.id),
+        tutorial.quiz.length,
+      );
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

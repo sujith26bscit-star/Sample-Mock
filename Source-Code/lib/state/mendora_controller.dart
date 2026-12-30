@@ -7,9 +7,11 @@ import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
 import '../data/models/repair_step.dart';
 import '../data/models/repair_topic.dart';
+import '../data/models/repair_tutorial.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/work_record.dart';
 import '../data/repositories/mendora_repository.dart';
+import '../data/seed/tutorial_seed.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/local_repair_service.dart';
 import '../data/services/location_service.dart';
@@ -63,6 +65,8 @@ class MendoraController extends ChangeNotifier {
   final Map<String, int> _userGuideRatings = {};
   final Map<String, int> _userShopRatings = {};
   final Map<String, List<GuideComment>> _commentsByGuide = {};
+  final Map<String, Set<String>> _completedLessonsByTutorial = {};
+  final Map<String, int> _quizScoresByTutorial = {};
 
   String _searchQuery = '';
   String? _categoryFilter;
@@ -86,6 +90,8 @@ class MendoraController extends ChangeNotifier {
     _likedGuideIds.clear();
     _userGuideRatings.clear();
     _userShopRatings.clear();
+    _completedLessonsByTutorial.clear();
+    _quizScoresByTutorial.clear();
     _seedEngagementData();
 
     // Sync initial step progress and favorites with seeded work records.
@@ -1037,6 +1043,48 @@ class MendoraController extends ChangeNotifier {
     _recommendations.insert(0, guide);
     notifyListeners();
     return guide;
+  }
+
+  List<RepairTutorial> get tutorials =>
+      List.unmodifiable(TutorialSeedData.tutorials);
+
+  bool isLessonCompleted(String tutorialId, String lessonId) {
+    return _completedLessonsByTutorial[tutorialId]?.contains(lessonId) ?? false;
+  }
+
+  double tutorialProgress(RepairTutorial tutorial) {
+    if (tutorial.lessons.isEmpty) return 0;
+    final done = _completedLessonsByTutorial[tutorial.id]?.length ?? 0;
+    return (done / tutorial.lessons.length).clamp(0.0, 1.0);
+  }
+
+  int get totalCompletedLessons => _completedLessonsByTutorial.values
+      .fold(0, (sum, set) => sum + set.length);
+
+  int get totalAvailableLessons => TutorialSeedData.tutorials
+      .fold(0, (sum, t) => sum + t.lessons.length);
+
+  int get completedTutorialsCount => TutorialSeedData.tutorials
+      .where((t) => tutorialProgress(t) >= 1.0)
+      .length;
+
+  int? quizScoreForTutorial(String tutorialId) =>
+      _quizScoresByTutorial[tutorialId];
+
+  void toggleLesson(String tutorialId, String lessonId) {
+    final set =
+        _completedLessonsByTutorial.putIfAbsent(tutorialId, () => <String>{});
+    if (set.contains(lessonId)) {
+      set.remove(lessonId);
+    } else {
+      set.add(lessonId);
+    }
+    notifyListeners();
+  }
+
+  void recordQuizScore(String tutorialId, int score) {
+    _quizScoresByTutorial[tutorialId] = score;
+    notifyListeners();
   }
 
   void setExperienceLevel(ExperienceLevel level) {
