@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/constants/user_role.dart';
 import '../core/utils/geo_utils.dart';
 import '../data/models/app_notification.dart';
 import '../data/models/guide_comment.dart';
@@ -82,6 +83,7 @@ class MendoraController extends ChangeNotifier {
   final Map<String, Set<String>> _completedLessonsByTutorial = {};
   final Map<String, int> _quizScoresByTutorial = {};
   final List<AppNotification> _notifications = [];
+  final List<AdminAuditEvent> _auditLog = [];
   bool _pushNotificationsEnabled = true;
 
   String _searchQuery = '';
@@ -1236,6 +1238,83 @@ class MendoraController extends ChangeNotifier {
 
   bool get isFirebaseMessagingReady =>
       _notificationService.isFirebaseMessagingReady;
+
+  UserRole get currentRole => _userProfile?.role ?? UserRole.user;
+
+  bool get canAccessAdminPanel => currentRole.canAccessAdminPanel;
+
+  bool get isAdminLockedOut => _authService.isAdminLockedOut;
+
+  int get adminFailedAttempts => _authService.adminFailedAttempts;
+
+  List<AdminAuditEvent> get auditLog => List.unmodifiable(_auditLog);
+
+  void _logAudit(String action, {String? actorEmail, bool isWarning = false}) {
+    _customCounter += 1;
+    _auditLog.insert(
+      0,
+      AdminAuditEvent(
+        id: 'aud-$_customCounter',
+        actorEmail: actorEmail ?? _userProfile?.email ?? 'anonymous',
+        action: action,
+        timestamp: DateTime.now(),
+        isWarning: isWarning,
+      ),
+    );
+  }
+
+  Future<AuthResult> signInAsAdmin({
+    required String email,
+    required String password,
+    required String securityPin,
+  }) async {
+    final result = await _authService.signInAsAdmin(
+      email: email,
+      password: password,
+      securityPin: securityPin,
+    );
+    if (result.success && result.user != null) {
+      _userProfile = result.user;
+      _hasCompletedOnboarding = true;
+      _logAudit(
+        'Signed in to Admin Portal as ${result.user!.role.label}',
+        actorEmail: result.user!.email,
+      );
+      notifyListeners();
+    } else {
+      _logAudit(
+        'Failed Admin Portal sign-in attempt',
+        actorEmail: email.trim().toLowerCase(),
+        isWarning: true,
+      );
+      notifyListeners();
+    }
+    return result;
+  }
+
+  bool toggleShopVerification(String shopId) {
+    if (!currentRole.canVerifyShops) return false;
+    final idx = _localRepairs.indexWhere((s) => s.id == shopId);
+    if (idx == -1) return false;
+    final shop = _localRepairs[idx];
+    final nextVerified = !shop.isVerified;
+    _localRepairs[idx] = shop.copyWith(isVerified: nextVerified);
+    _logAudit(
+      '${nextVerified ? 'Verified' : 'Unverified'} shop "${shop.name}"',
+    );
+    notifyListeners();
+    return true;
+  }
+
+  bool removeGuideFromCatalog(String guideId) {
+    if (!currentRole.canManageCatalog) return false;
+    final idx = _recommendations.indexWhere((r) => r.id == guideId);
+    if (idx == -1) return false;
+    final removed = _recommendations.removeAt(idx);
+    _logAudit('Removed guide "${removed.title}" from catalog');
+    notifyListeners();
+    return true;
+  }
 
   String? get fcmTokenPreview => _notificationService.fcmToken;
 

@@ -39,6 +39,7 @@ class LocalRepairShop {
     double? distanceKm,
     double? latitude,
     double? longitude,
+    bool? isVerified,
   }) {
     return LocalRepairShop(
       id: id,
@@ -53,7 +54,7 @@ class LocalRepairShop {
       phone: phone,
       hours: hours,
       isOpenNow: isOpenNow,
-      isVerified: isVerified,
+      isVerified: isVerified ?? this.isVerified,
       priceRange: priceRange,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,

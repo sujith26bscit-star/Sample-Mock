@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 
+import '../../core/constants/user_role.dart';
 import '../models/user_profile.dart';
 
 class AuthResult {
@@ -50,6 +51,16 @@ abstract class AuthService {
     required String password,
   });
 
+  Future<AuthResult> signInAsAdmin({
+    required String email,
+    required String password,
+    required String securityPin,
+  });
+
+  int get adminFailedAttempts;
+  DateTime? get adminLockoutUntil;
+  bool get isAdminLockedOut;
+
   Future<AuthResult> registerWithEmailAndPassword({
     required String name,
     required String email,
@@ -81,8 +92,34 @@ class FirebaseAuthService implements AuthService {
   static const String demoName = 'Alex Morgan';
   static const String demoPhone = '+1 555 019 2834';
 
+  static const String demoAdminEmail = 'admin@mendora.app';
+  static const String demoAdminPassword = 'Admin@Mendora2026!';
+  static const String demoAdminPin = '482910';
+  static const int maxAdminAttempts = 5;
+  static const Duration adminLockoutDuration = Duration(seconds: 60);
+
   bool _firebaseReady = false;
   UserProfile? _sessionUser;
+  int _adminFailedAttempts = 0;
+  DateTime? _adminLockoutUntil;
+
+  @override
+  int get adminFailedAttempts => _adminFailedAttempts;
+
+  @override
+  DateTime? get adminLockoutUntil => _adminLockoutUntil;
+
+  @override
+  bool get isAdminLockedOut {
+    final until = _adminLockoutUntil;
+    if (until == null) return false;
+    if (DateTime.now().isAfter(until)) {
+      _adminLockoutUntil = null;
+      _adminFailedAttempts = 0;
+      return false;
+    }
+    return true;
+  }
   final Map<String, ({UserProfile profile, String passwordTag})> _localUsers =
       {};
   final Map<String, ({String code, DateTime expiresAt})> _pendingResetCodes =
@@ -337,6 +374,112 @@ class FirebaseAuthService implements AuthService {
     _pendingResetCodes.remove(normalizedEmail);
 
     return AuthResult.success(existing.profile, usedDemoFallback: true);
+  }
+
+  @override
+  Future<AuthResult> signInAsAdmin({
+    required String email,
+    required String password,
+    required String securityPin,
+  }) async {
+    if (isAdminLockedOut) {
+      final remaining =
+          _adminLockoutUntil!.difference(DateTime.now()).inSeconds.clamp(1, 60);
+      return AuthResult.failure(
+        'Too many failed attempts. Portal locked for ${remaining}s.',
+      );
+    }
+
+    final normalizedEmail = email.trim().toLowerCase();
+    final cleanPin = securityPin.trim();
+
+    if (_firebaseReady) {
+      try {
+        final credential =
+            await fb_auth.FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: normalizedEmail,
+          password: password,
+        );
+        final fbUser = credential.user;
+        if (fbUser == null) {
+          return _recordAdminFailure('Admin authentication failed.');
+        }
+        final tokenResult = await fbUser.getIdTokenResult(true);
+        final roleClaim = tokenResult.claims?['role']?.toString();
+        final resolvedRole = switch (roleClaim) {
+          'admin' => UserRole.admin,
+          'moderator' => UserRole.moderator,
+          _ => UserRole.user,
+        };
+        if (!resolvedRole.canAccessAdminPanel) {
+          await fb_auth.FirebaseAuth.instance.signOut();
+          return _recordAdminFailure(
+            'Access denied: account does not hold an Admin or Moderator role.',
+          );
+        }
+        _adminFailedAttempts = 0;
+        _adminLockoutUntil = null;
+        final profile = UserProfile(
+          name: (fbUser.displayName?.trim().isNotEmpty ?? false)
+              ? fbUser.displayName!.trim()
+              : 'Mendora Admin',
+          email: fbUser.email ?? normalizedEmail,
+          phone: fbUser.phoneNumber ?? '',
+          role: resolvedRole,
+          createdAt: fbUser.metadata.creationTime ?? DateTime.now(),
+        );
+        _sessionUser = profile;
+        return AuthResult.success(profile);
+      } on fb_auth.FirebaseAuthException catch (e) {
+        return _recordAdminFailure(_mapFirebaseError(e.code));
+      } catch (_) {
+        return _recordAdminFailure('Unable to verify admin credentials.');
+      }
+    }
+
+    final emailOk = _constantTimeEquals(normalizedEmail, demoAdminEmail);
+    final passOk = _constantTimeEquals(_tag(password), _tag(demoAdminPassword));
+    final pinOk = _constantTimeEquals(_tag(cleanPin), _tag(demoAdminPin));
+
+    if (!emailOk || !passOk || !pinOk) {
+      return _recordAdminFailure(
+        'Invalid admin credentials or 6-digit security PIN.',
+      );
+    }
+
+    _adminFailedAttempts = 0;
+    _adminLockoutUntil = null;
+    final adminProfile = UserProfile(
+      name: 'Elena Vance',
+      email: demoAdminEmail,
+      phone: '+1 555 900 4100',
+      role: UserRole.admin,
+      bio: 'Mendora Platform Administrator',
+      createdAt: DateTime.now(),
+    );
+    _sessionUser = adminProfile;
+    return AuthResult.success(adminProfile, usedDemoFallback: true);
+  }
+
+  AuthResult _recordAdminFailure(String message) {
+    _adminFailedAttempts += 1;
+    if (_adminFailedAttempts >= maxAdminAttempts) {
+      _adminLockoutUntil = DateTime.now().add(adminLockoutDuration);
+      return AuthResult.failure(
+        'Account locked for 60 seconds after $maxAdminAttempts failed attempts.',
+      );
+    }
+    final left = maxAdminAttempts - _adminFailedAttempts;
+    return AuthResult.failure('$message ($left attempts remaining)');
+  }
+
+  bool _constantTimeEquals(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
   }
 
   @override

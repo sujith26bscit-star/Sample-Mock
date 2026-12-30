@@ -1,9 +1,12 @@
+import '../../core/constants/user_role.dart';
+
 class UserProfile {
   const UserProfile({
     required this.name,
     required this.email,
     required this.phone,
     required this.createdAt,
+    this.role = UserRole.user,
     this.bio = '',
     this.location = '',
     this.avatarPath,
@@ -14,6 +17,7 @@ class UserProfile {
   final String email;
   final String phone;
   final DateTime createdAt;
+  final UserRole role;
   final String bio;
   final String location;
 
@@ -39,6 +43,7 @@ class UserProfile {
     String? email,
     String? phone,
     DateTime? createdAt,
+    UserRole? role,
     String? bio,
     String? location,
     String? avatarPath,
@@ -51,6 +56,7 @@ class UserProfile {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       createdAt: createdAt ?? this.createdAt,
+      role: role ?? this.role,
       bio: bio ?? this.bio,
       location: location ?? this.location,
       avatarPath: clearAvatarPath ? null : (avatarPath ?? this.avatarPath),

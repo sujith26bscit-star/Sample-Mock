@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mendora/core/constants/app_constants.dart';
+import 'package:mendora/core/constants/user_role.dart';
 import 'package:mendora/core/utils/formatters.dart';
 import 'package:mendora/core/utils/geo_utils.dart';
 import 'package:mendora/data/models/app_notification.dart';
@@ -626,6 +627,45 @@ void main() {
 
       ntfController.dispose();
       await fakeService.dispose();
+    });
+
+    test('enforces role-based access, 2FA PIN, lockout, and audit log on admin login', () async {
+      // Standard member cannot verify shops or enter admin panel.
+      expect(controller.currentRole, UserRole.user);
+      expect(controller.canAccessAdminPanel, isFalse);
+      expect(
+        controller.toggleShopVerification(controller.localRepairs.first.id),
+        isFalse,
+      );
+
+      // Wrong PIN counts toward brute-force lockout.
+      for (var i = 0; i < FirebaseAuthService.maxAdminAttempts; i++) {
+        final failed = await controller.signInAsAdmin(
+          email: FirebaseAuthService.demoAdminEmail,
+          password: FirebaseAuthService.demoAdminPassword,
+          securityPin: '000000',
+        );
+        expect(failed.success, isFalse);
+      }
+      expect(controller.isAdminLockedOut, isTrue);
+
+      // Fresh controller verifies valid admin login grants RBAC permissions.
+      final fresh = MendoraController();
+      final ok = await fresh.signInAsAdmin(
+        email: FirebaseAuthService.demoAdminEmail,
+        password: FirebaseAuthService.demoAdminPassword,
+        securityPin: FirebaseAuthService.demoAdminPin,
+      );
+      expect(ok.success, isTrue);
+      expect(fresh.currentRole, UserRole.admin);
+      expect(fresh.canAccessAdminPanel, isTrue);
+
+      final shopId = fresh.localRepairs.first.id;
+      final beforeVerified = fresh.localRepairs.first.isVerified;
+      expect(fresh.toggleShopVerification(shopId), isTrue);
+      expect(fresh.localRepairs.first.isVerified, !beforeVerified);
+      expect(fresh.auditLog.length, greaterThanOrEqualTo(2));
+      fresh.dispose();
     });
 
     test('resetProgress restores initial seeded state', () {
