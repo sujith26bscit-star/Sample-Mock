@@ -1,0 +1,428 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/constants/app_constants.dart';
+import '../data/models/repair_recommendation.dart';
+import '../data/models/repair_topic.dart';
+import '../data/models/work_record.dart';
+import '../data/repositories/mendora_repository.dart';
+
+class MendoraController extends ChangeNotifier {
+  MendoraController({MendoraRepository? repository})
+      : _repository = repository ?? const InMemoryMendoraRepository() {
+    _loadInitialData();
+  }
+
+  final MendoraRepository _repository;
+
+  late List<RepairTopic> _topics;
+  late List<RepairRecommendation> _recommendations;
+  late List<WorkRecord> _workRecords;
+
+  final Map<String, Set<String>> _completedStepsByGuide = {};
+  final Map<String, Set<String>> _checkedToolsByGuide = {};
+
+  String _searchQuery = '';
+  RepairDifficulty? _difficultyFilter;
+  bool _isDarkMode = false;
+  bool _safetyRemindersEnabled = true;
+  ExperienceLevel _experienceLevel = ExperienceLevel.beginner;
+  int _customCounter = 200;
+
+  void _loadInitialData() {
+    _topics = _repository.fetchTopics();
+    _recommendations = _repository.fetchRecommendations();
+    _workRecords = _repository.fetchInitialWorkRecords();
+
+    _completedStepsByGuide.clear();
+    _checkedToolsByGuide.clear();
+
+    // Sync initial step progress with seeded work records.
+    for (final record in _workRecords) {
+      final recId = record.recommendationId;
+      if (recId == null) continue;
+      final rec = recommendationById(recId);
+      if (rec == null) continue;
+      if (record.status == RepairStatus.completed) {
+        _completedStepsByGuide[recId] = rec.steps.map((s) => s.id).toSet();
+        _checkedToolsByGuide[recId] = rec.tools.toSet();
+      } else if (record.status == RepairStatus.inProgress && rec.steps.isNotEmpty) {
+        _completedStepsByGuide[recId] =
+            rec.steps.take(2).map((s) => s.id).toSet();
+        _checkedToolsByGuide[recId] = rec.tools.take(2).toSet();
+      }
+    }
+  }
+
+  List<RepairTopic> get topics => List.unmodifiable(_topics);
+  List<RepairRecommendation> get recommendations =>
+      List.unmodifiable(_recommendations);
+  List<WorkRecord> get workRecords {
+    final sorted = List<WorkRecord>.of(_workRecords)
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(sorted);
+  }
+
+  String get searchQuery => _searchQuery;
+  RepairDifficulty? get difficultyFilter => _difficultyFilter;
+  bool get isDarkMode => _isDarkMode;
+  bool get safetyRemindersEnabled => _safetyRemindersEnabled;
+  ExperienceLevel get experienceLevel => _experienceLevel;
+
+  int get completedCount =>
+      _workRecords.where((r) => r.status == RepairStatus.completed).length;
+
+  int get inProgressCount =>
+      _workRecords.where((r) => r.status == RepairStatus.inProgress).length;
+
+  int get savedCount =>
+      _workRecords.where((r) => r.status == RepairStatus.saved).length;
+
+  int get totalMinutesLogged => _workRecords
+      .where((r) => r.status == RepairStatus.completed)
+      .fold(0, (sum, r) => sum + r.durationMinutes);
+
+  double get totalCostSaved => _workRecords
+      .where((r) => r.status == RepairStatus.completed)
+      .fold(0.0, (sum, r) => sum + r.costSaved);
+
+  double get completionRate {
+    if (_workRecords.isEmpty) return 0;
+    return completedCount / _workRecords.length;
+  }
+
+  List<RepairRecommendation> get filteredRecommendations {
+    final query = _searchQuery.trim().toLowerCase();
+    final filtered = _recommendations.where((rec) {
+      if (_difficultyFilter != null && rec.difficulty != _difficultyFilter) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final topic = topicById(rec.topicId);
+      final matchesTopic = topic.name.toLowerCase().contains(query);
+      final matchesTitle = rec.title.toLowerCase().contains(query);
+      final matchesSummary = rec.summary.toLowerCase().contains(query);
+      final matchesTags = rec.tags.any((t) => t.toLowerCase().contains(query));
+      return matchesTitle || matchesSummary || matchesTopic || matchesTags;
+    }).toList();
+
+    filtered.sort((a, b) {
+      final scoreA = _effectivePriority(a);
+      final scoreB = _effectivePriority(b);
+      return scoreB.compareTo(scoreA);
+    });
+    return filtered;
+  }
+
+  int _effectivePriority(RepairRecommendation rec) {
+    var score = rec.priorityScore;
+    final status = statusForRecommendation(rec.id);
+    if (status == RepairStatus.inProgress) score += 20;
+    if (status == RepairStatus.completed) score -= 25;
+
+    switch (_experienceLevel) {
+      case ExperienceLevel.beginner:
+        if (rec.difficulty == RepairDifficulty.easy) score += 8;
+        if (rec.difficulty == RepairDifficulty.advanced) score -= 10;
+      case ExperienceLevel.intermediate:
+        if (rec.difficulty == RepairDifficulty.moderate) score += 6;
+      case ExperienceLevel.pro:
+        if (rec.difficulty == RepairDifficulty.advanced) score += 12;
+    }
+    return score;
+  }
+
+  RepairTopic topicById(String topicId) {
+    return _topics.firstWhere(
+      (t) => t.id == topicId,
+      orElse: () => _topics.first,
+    );
+  }
+
+  RepairRecommendation? recommendationById(String id) {
+    for (final rec in _recommendations) {
+      if (rec.id == id) return rec;
+    }
+    return null;
+  }
+
+  List<RepairRecommendation> recommendationsForTopic(String topicId) {
+    return _recommendations.where((r) => r.topicId == topicId).toList()
+      ..sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
+  }
+
+  WorkRecord? recordForRecommendation(String recommendationId) {
+    for (final record in _workRecords) {
+      if (record.recommendationId == recommendationId) return record;
+    }
+    return null;
+  }
+
+  RepairStatus? statusForRecommendation(String recommendationId) {
+    return recordForRecommendation(recommendationId)?.status;
+  }
+
+  bool isSaved(String recommendationId) {
+    return statusForRecommendation(recommendationId) == RepairStatus.saved;
+  }
+
+  Set<String> completedStepsFor(String recommendationId) {
+    return Set.unmodifiable(_completedStepsByGuide[recommendationId] ?? {});
+  }
+
+  Set<String> checkedToolsFor(String recommendationId) {
+    return Set.unmodifiable(_checkedToolsByGuide[recommendationId] ?? {});
+  }
+
+  double stepProgressFor(RepairRecommendation rec) {
+    if (rec.steps.isEmpty) return 0;
+    final done = _completedStepsByGuide[rec.id]?.length ?? 0;
+    return (done / rec.steps.length).clamp(0.0, 1.0);
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setDifficultyFilter(RepairDifficulty? difficulty) {
+    if (_difficultyFilter == difficulty) return;
+    _difficultyFilter = difficulty;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _searchQuery = '';
+    _difficultyFilter = null;
+    notifyListeners();
+  }
+
+  void toggleStep(RepairRecommendation rec, String stepId) {
+    final steps = _completedStepsByGuide.putIfAbsent(rec.id, () => <String>{});
+    if (steps.contains(stepId)) {
+      steps.remove(stepId);
+    } else {
+      steps.add(stepId);
+    }
+
+    final existing = recordForRecommendation(rec.id);
+    if (steps.isNotEmpty && existing == null) {
+      _workRecords.add(
+        WorkRecord(
+          id: 'wrk-${rec.id}',
+          recommendationId: rec.id,
+          topicId: rec.topicId,
+          title: rec.title,
+          status: steps.length == rec.steps.length
+              ? RepairStatus.completed
+              : RepairStatus.inProgress,
+          durationMinutes: rec.estimatedMinutes,
+          costSaved: rec.estimatedSavings,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    } else if (existing != null && steps.isNotEmpty && steps.length < rec.steps.length) {
+      if (existing.status == RepairStatus.saved) {
+        _replaceRecord(
+          existing.copyWith(
+            status: RepairStatus.inProgress,
+            updatedAt: DateTime.now(),
+          ),
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  void toggleTool(String recommendationId, String toolName) {
+    final tools = _checkedToolsByGuide.putIfAbsent(recommendationId, () => <String>{});
+    if (tools.contains(toolName)) {
+      tools.remove(toolName);
+    } else {
+      tools.add(toolName);
+    }
+    notifyListeners();
+  }
+
+  void toggleSaveRecommendation(RepairRecommendation rec) {
+    final existing = recordForRecommendation(rec.id);
+    if (existing == null) {
+      _workRecords.add(
+        WorkRecord(
+          id: 'wrk-${rec.id}',
+          recommendationId: rec.id,
+          topicId: rec.topicId,
+          title: rec.title,
+          status: RepairStatus.saved,
+          durationMinutes: rec.estimatedMinutes,
+          costSaved: rec.estimatedSavings,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    } else if (existing.status == RepairStatus.saved) {
+      _workRecords.removeWhere((r) => r.id == existing.id);
+    } else {
+      _replaceRecord(
+        existing.copyWith(
+          status: RepairStatus.saved,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void startRepair(RepairRecommendation rec) {
+    final existing = recordForRecommendation(rec.id);
+    if (existing == null) {
+      _workRecords.add(
+        WorkRecord(
+          id: 'wrk-${rec.id}',
+          recommendationId: rec.id,
+          topicId: rec.topicId,
+          title: rec.title,
+          status: RepairStatus.inProgress,
+          durationMinutes: rec.estimatedMinutes,
+          costSaved: rec.estimatedSavings,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    } else {
+      _replaceRecord(
+        existing.copyWith(
+          status: RepairStatus.inProgress,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void completeRepair(
+    RepairRecommendation rec, {
+    int? durationMinutes,
+    String notes = '',
+  }) {
+    _completedStepsByGuide[rec.id] = rec.steps.map((s) => s.id).toSet();
+    final existing = recordForRecommendation(rec.id);
+    final updatedNotes = notes.trim().isNotEmpty
+        ? notes.trim()
+        : (existing?.notes ?? 'Completed using the Mendora step-by-step guide.');
+
+    if (existing == null) {
+      _workRecords.add(
+        WorkRecord(
+          id: 'wrk-${rec.id}',
+          recommendationId: rec.id,
+          topicId: rec.topicId,
+          title: rec.title,
+          status: RepairStatus.completed,
+          durationMinutes: durationMinutes ?? rec.estimatedMinutes,
+          costSaved: rec.estimatedSavings,
+          updatedAt: DateTime.now(),
+          notes: updatedNotes,
+        ),
+      );
+    } else {
+      _replaceRecord(
+        existing.copyWith(
+          status: RepairStatus.completed,
+          durationMinutes: durationMinutes ?? existing.durationMinutes,
+          updatedAt: DateTime.now(),
+          notes: updatedNotes,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void addCustomWork({
+    required String title,
+    required String topicId,
+    required RepairStatus status,
+    required int durationMinutes,
+    required double costSaved,
+    String notes = '',
+  }) {
+    _customCounter += 1;
+    _workRecords.add(
+      WorkRecord(
+        id: 'wrk-custom-$_customCounter',
+        topicId: topicId,
+        title: title.trim(),
+        status: status,
+        durationMinutes: durationMinutes,
+        costSaved: costSaved,
+        updatedAt: DateTime.now(),
+        notes: notes.trim(),
+        isCustom: true,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void updateWorkRecord(WorkRecord updated) {
+    _replaceRecord(updated.copyWith(updatedAt: DateTime.now()));
+    notifyListeners();
+  }
+
+  void updateWorkStatus(String recordId, RepairStatus status) {
+    final index = _workRecords.indexWhere((r) => r.id == recordId);
+    if (index == -1) return;
+    final current = _workRecords[index];
+    _workRecords[index] = current.copyWith(
+      status: status,
+      updatedAt: DateTime.now(),
+    );
+    final recId = current.recommendationId;
+    if (recId != null && status == RepairStatus.completed) {
+      final rec = recommendationById(recId);
+      if (rec != null) {
+        _completedStepsByGuide[recId] = rec.steps.map((s) => s.id).toSet();
+      }
+    }
+    notifyListeners();
+  }
+
+  void deleteWorkRecord(String recordId) {
+    final existingIndex = _workRecords.indexWhere((r) => r.id == recordId);
+    if (existingIndex == -1) return;
+    final removed = _workRecords.removeAt(existingIndex);
+    if (removed.recommendationId != null) {
+      _completedStepsByGuide.remove(removed.recommendationId);
+    }
+    notifyListeners();
+  }
+
+  void toggleDarkMode(bool value) {
+    if (_isDarkMode == value) return;
+    _isDarkMode = value;
+    notifyListeners();
+  }
+
+  void toggleSafetyReminders(bool value) {
+    if (_safetyRemindersEnabled == value) return;
+    _safetyRemindersEnabled = value;
+    notifyListeners();
+  }
+
+  void setExperienceLevel(ExperienceLevel level) {
+    if (_experienceLevel == level) return;
+    _experienceLevel = level;
+    notifyListeners();
+  }
+
+  void resetProgress() {
+    _searchQuery = '';
+    _difficultyFilter = null;
+    _loadInitialData();
+    notifyListeners();
+  }
+
+  void _replaceRecord(WorkRecord record) {
+    final index = _workRecords.indexWhere((r) => r.id == record.id);
+    if (index != -1) {
+      _workRecords[index] = record;
+    }
+  }
+}

@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mendora/core/constants/app_constants.dart';
+import 'package:mendora/core/utils/formatters.dart';
+import 'package:mendora/state/mendora_controller.dart';
+
+void main() {
+  group('Formatters', () {
+    test('formats durations cleanly', () {
+      expect(Formatters.durationMinutes(0), '0 min');
+      expect(Formatters.durationMinutes(25), '25 min');
+      expect(Formatters.durationMinutes(60), '1h');
+      expect(Formatters.durationMinutes(95), '1h 35m');
+    });
+
+    test('formats currency rounded to whole dollars', () {
+      expect(Formatters.currency(140), '\$140');
+      expect(Formatters.currency(45.6), '\$46');
+    });
+
+    test('formats relative dates accurately', () {
+      final ref = DateTime(2026, 12, 30, 12);
+      expect(Formatters.relativeDate(ref, now: ref), 'Today');
+      expect(
+        Formatters.relativeDate(DateTime(2026, 12, 29, 9), now: ref),
+        'Yesterday',
+      );
+      expect(
+        Formatters.relativeDate(DateTime(2026, 12, 27, 9), now: ref),
+        '3 days ago',
+      );
+      expect(
+        Formatters.relativeDate(DateTime(2026, 12, 10, 9), now: ref),
+        'Dec 10, 2026',
+      );
+    });
+  });
+
+  group('MendoraController', () {
+    late MendoraController controller;
+
+    setUp(() {
+      controller = MendoraController();
+    });
+
+    test('loads seeded topics, recommendations, and work records', () {
+      expect(controller.topics.length, 6);
+      expect(controller.recommendations.length, 10);
+      expect(controller.completedCount, 2);
+      expect(controller.inProgressCount, 1);
+      expect(controller.savedCount, 1);
+    });
+
+    test('filters recommendations by search query and difficulty', () {
+      controller.setSearchQuery('faucet');
+      expect(controller.filteredRecommendations.length, 1);
+      expect(controller.filteredRecommendations.first.id, 'rec-leaky-faucet');
+
+      controller.setSearchQuery('');
+      controller.setDifficultyFilter(RepairDifficulty.advanced);
+      expect(
+        controller.filteredRecommendations
+            .every((r) => r.difficulty == RepairDifficulty.advanced),
+        isTrue,
+      );
+    });
+
+    test('completing a repair updates step progress and totals', () {
+      final guide = controller.recommendationById('rec-running-toilet')!;
+      final beforeCompleted = controller.completedCount;
+
+      controller.completeRepair(
+        guide,
+        durationMinutes: 18,
+        notes: 'Replaced 2-inch flapper.',
+      );
+
+      expect(controller.completedCount, beforeCompleted + 1);
+      expect(
+        controller.statusForRecommendation(guide.id),
+        RepairStatus.completed,
+      );
+      expect(controller.stepProgressFor(guide), 1.0);
+      expect(
+        controller.recordForRecommendation(guide.id)?.notes,
+        'Replaced 2-inch flapper.',
+      );
+    });
+
+    test('adds, updates, and deletes custom work records', () {
+      final initialCount = controller.workRecords.length;
+      controller.addCustomWork(
+        title: 'Replaced garage weatherstrip',
+        topicId: 'carpentry',
+        status: RepairStatus.completed,
+        durationMinutes: 30,
+        costSaved: 120,
+        notes: 'Cut to fit 16ft door.',
+      );
+
+      expect(controller.workRecords.length, initialCount + 1);
+      final added = controller.workRecords
+          .firstWhere((r) => r.title == 'Replaced garage weatherstrip');
+      expect(added.isCustom, isTrue);
+
+      controller.deleteWorkRecord(added.id);
+      expect(controller.workRecords.length, initialCount);
+    });
+
+    test('toggling a step on an untracked guide creates an active record', () {
+      final guide = controller.recommendationById('rec-drywall-patch')!;
+      expect(controller.statusForRecommendation(guide.id), isNull);
+
+      controller.toggleStep(guide, guide.steps.first.id);
+      expect(
+        controller.statusForRecommendation(guide.id),
+        RepairStatus.inProgress,
+      );
+      expect(controller.stepProgressFor(guide), greaterThan(0));
+    });
+
+    test('resetProgress restores initial seeded state', () {
+      controller.addCustomWork(
+        title: 'Temporary test repair',
+        topicId: 'walls',
+        status: RepairStatus.completed,
+        durationMinutes: 10,
+        costSaved: 20,
+      );
+      controller.setSearchQuery('xyz');
+
+      controller.resetProgress();
+
+      expect(controller.searchQuery, isEmpty);
+      expect(controller.completedCount, 2);
+      expect(
+        controller.workRecords.any((r) => r.title == 'Temporary test repair'),
+        isFalse,
+      );
+    });
+  });
+}
