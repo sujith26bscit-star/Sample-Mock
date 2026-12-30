@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../data/models/local_repair_shop.dart';
 import '../data/models/repair_recommendation.dart';
+import '../data/models/repair_step.dart';
 import '../data/models/repair_topic.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/work_record.dart';
@@ -51,8 +52,8 @@ class MendoraController extends ChangeNotifier {
   int _customCounter = 200;
 
   void _loadInitialData() {
-    _topics = _repository.fetchTopics();
-    _recommendations = _repository.fetchRecommendations();
+    _topics = List.of(_repository.fetchTopics());
+    _recommendations = List.of(_repository.fetchRecommendations());
     _workRecords = _repository.fetchInitialWorkRecords();
 
     _completedStepsByGuide.clear();
@@ -577,6 +578,95 @@ class MendoraController extends ChangeNotifier {
     _localRepairsStatusNote = response.statusNote;
     _isLoadingLocalRepairs = false;
     notifyListeners();
+  }
+
+  Future<bool> submitLocalRepairShop({
+    required String name,
+    required List<String> categoryIds,
+    required String specialty,
+    required String address,
+    required String neighborhood,
+    required String phone,
+    required String hours,
+    required double rating,
+    required String priceRange,
+    required double distanceKm,
+    bool isOpenNow = true,
+  }) async {
+    _customCounter += 1;
+    final draft = LocalRepairShop(
+      id: 'shop-user-$_customCounter',
+      name: name.trim(),
+      categoryIds: categoryIds,
+      specialty: specialty.trim(),
+      address: address.trim(),
+      neighborhood: neighborhood.trim(),
+      distanceKm: distanceKm,
+      rating: rating,
+      reviewCount: 1,
+      phone: phone.trim(),
+      hours: hours.trim().isEmpty ? 'Call for hours' : hours.trim(),
+      isOpenNow: isOpenNow,
+      isVerified: false,
+      priceRange: priceRange,
+    );
+
+    final result = await _localRepairService.submitLocalRepair(draft);
+    _localRepairs = [result.shop, ..._localRepairs];
+    if (result.savedToFirebase) {
+      _isLocalRepairsFromFirebase = true;
+      _localRepairsStatusNote =
+          'Live recommendations synced with Cloud Firestore.';
+    }
+    notifyListeners();
+    return result.savedToFirebase;
+  }
+
+  RepairRecommendation submitRepairGuide({
+    required String topicId,
+    required String title,
+    required String summary,
+    required RepairDifficulty difficulty,
+    required SafetyLevel safetyLevel,
+    required int estimatedMinutes,
+    required double estimatedSavings,
+    required List<String> tools,
+    required List<String> stepInstructions,
+    String safetyNote = 'Follow standard precautions before starting.',
+  }) {
+    _customCounter += 1;
+    final steps = [
+      for (var i = 0; i < stepInstructions.length; i++)
+        RepairStep(
+          id: 'u-step-${i + 1}',
+          title: 'Step ${i + 1}',
+          instruction: stepInstructions[i].trim(),
+          estimatedMinutes: (estimatedMinutes / stepInstructions.length)
+              .round()
+              .clamp(2, 60),
+        ),
+    ];
+
+    final guide = RepairRecommendation(
+      id: 'rec-user-$_customCounter',
+      topicId: topicId,
+      title: title.trim(),
+      summary: summary.trim(),
+      difficulty: difficulty,
+      safetyLevel: safetyLevel,
+      estimatedMinutes: estimatedMinutes,
+      estimatedSavings: estimatedSavings,
+      priorityScore: 88,
+      safetyNotes: [safetyNote.trim()],
+      tools: tools.isEmpty ? ['Basic hand tools'] : tools,
+      materials: const ['As needed per repair'],
+      steps: steps,
+      tags: ['community', topicId],
+    );
+
+    _recommendations.insert(0, guide);
+    notifyListeners();
+    return guide;
   }
 
   void setExperienceLevel(ExperienceLevel level) {

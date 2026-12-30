@@ -11,6 +11,7 @@ import '../widgets/recommendation_card.dart';
 import 'add_work_sheet.dart';
 import 'guide_detail_screen.dart';
 import 'local_repairs_screen.dart';
+import 'submit_recommendation_screen.dart';
 import 'topic_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -408,12 +409,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 20),
                       // Recommendations header + difficulty filter pills
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'Recommended for You',
                             style: theme.textTheme.titleLarge,
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -431,6 +432,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => SubmitRecommendationScreen(
+                                    controller: controller,
+                                    initialMode: RecommendationSubmitMode.guide,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('Submit'),
                           ),
                         ],
                       ),

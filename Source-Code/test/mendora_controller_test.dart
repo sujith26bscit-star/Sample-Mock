@@ -18,6 +18,13 @@ class _FakeLocalRepairService implements LocalRepairService {
       statusNote: 'Live Firestore test data',
     );
   }
+
+  @override
+  Future<({LocalRepairShop shop, bool savedToFirebase})> submitLocalRepair(
+    LocalRepairShop shop,
+  ) async {
+    return (shop: shop, savedToFirebase: true);
+  }
 }
 
 void main() {
@@ -314,6 +321,51 @@ void main() {
       expect(fbController.isLocalRepairsFromFirebase, isTrue);
       expect(fbController.localRepairs.length, 1);
       expect(fbController.localRepairs.first.name, 'Harbor Fixers');
+      fbController.dispose();
+    });
+
+    test('submits new local shop and DIY repair guide recommendations', () async {
+      final fbController = MendoraController(
+        localRepairService: const _FakeLocalRepairService([]),
+      );
+      final beforeShops = fbController.localRepairs.length;
+
+      final savedToCloud = await fbController.submitLocalRepairShop(
+        name: 'QuickFix Laptop Bar',
+        categoryIds: ['laptop', 'mobile'],
+        specialty: 'Screen & thermal service',
+        address: '42 Tech Way',
+        neighborhood: 'Uptown',
+        phone: '+1 555 222 9900',
+        hours: 'Open until 8 PM',
+        rating: 5.0,
+        priceRange: '\$\$',
+        distanceKm: 1.8,
+      );
+
+      expect(savedToCloud, isTrue);
+      expect(fbController.localRepairs.length, beforeShops + 1);
+      expect(fbController.localRepairs.first.name, 'QuickFix Laptop Bar');
+
+      final beforeGuides = fbController.recommendations.length;
+      final addedGuide = fbController.submitRepairGuide(
+        topicId: 'vehicle',
+        title: 'Replace Windshield Wiper Blades',
+        summary: 'Swap streaked rubber blades for clear rain visibility.',
+        difficulty: RepairDifficulty.easy,
+        safetyLevel: SafetyLevel.low,
+        estimatedMinutes: 10,
+        estimatedSavings: 35,
+        tools: ['Microfiber towel'],
+        stepInstructions: [
+          'Lift the wiper arm away from the glass.',
+          'Unclip the old blade and snap in the replacement.',
+        ],
+      );
+
+      expect(fbController.recommendations.length, beforeGuides + 1);
+      expect(fbController.recommendationById(addedGuide.id), isNotNull);
+      expect(addedGuide.steps.length, 2);
       fbController.dispose();
     });
 

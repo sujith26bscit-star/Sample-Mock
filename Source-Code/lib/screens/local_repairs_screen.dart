@@ -5,6 +5,7 @@ import '../data/models/local_repair_shop.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/local_repair_shop_card.dart';
+import 'submit_recommendation_screen.dart';
 
 class LocalRepairsScreen extends StatefulWidget {
   const LocalRepairsScreen({super.key, required this.controller});
@@ -108,6 +109,20 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                     : const Icon(Icons.refresh_rounded),
               ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SubmitRecommendationScreen(
+                    controller: controller,
+                    initialMode: RecommendationSubmitMode.shop,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.add_business_outlined),
+            label: const Text('Recommend Shop'),
           ),
           body: SafeArea(
             child: CustomScrollView(

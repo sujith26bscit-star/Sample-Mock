@@ -17,6 +17,9 @@ class LocalRepairsResponse {
 
 abstract class LocalRepairService {
   Future<LocalRepairsResponse> fetchLocalRepairs();
+  Future<({LocalRepairShop shop, bool savedToFirebase})> submitLocalRepair(
+    LocalRepairShop shop,
+  );
 }
 
 /// Fetches local repair shop recommendations from Cloud Firestore's
@@ -70,6 +73,27 @@ class FirestoreLocalRepairService implements LocalRepairService {
         statusNote:
             'Offline or unable to reach Firestore — showing curated local shops.',
       );
+    }
+  }
+
+  @override
+  Future<({LocalRepairShop shop, bool savedToFirebase})> submitLocalRepair(
+    LocalRepairShop shop,
+  ) async {
+    if (Firebase.apps.isEmpty) {
+      return (shop: shop, savedToFirebase: false);
+    }
+
+    try {
+      final docRef = await FirebaseFirestore.instance
+          .collection(collectionName)
+          .add(shop.toMap());
+      return (
+        shop: LocalRepairShop.fromMap(docRef.id, shop.toMap()),
+        savedToFirebase: true,
+      );
+    } catch (_) {
+      return (shop: shop, savedToFirebase: false);
     }
   }
 
