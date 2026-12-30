@@ -235,6 +235,36 @@ void main() {
       expect(newLogin.success, isTrue);
     });
 
+    test('updates editable profile details and avatar selection', () {
+      controller.updateUserProfile(
+        name: 'Sam Carter',
+        email: 'SAM@MENDORA.APP',
+        phone: '+1 555 222 3344',
+        location: 'Seattle, WA',
+        bio: 'DIY plumbing and smart thermostat projects.',
+        avatarPresetId: 'bolt',
+      );
+
+      expect(controller.userProfile?.name, 'Sam Carter');
+      expect(controller.userProfile?.email, 'sam@mendora.app');
+      expect(controller.userProfile?.location, 'Seattle, WA');
+      expect(controller.userProfile?.bio, 'DIY plumbing and smart thermostat projects.');
+      expect(controller.userProfile?.avatarPresetId, 'bolt');
+
+      controller.updateUserProfile(
+        name: 'Sam Carter',
+        email: 'sam@mendora.app',
+        phone: '+1 555 222 3344',
+        location: 'Portland, OR',
+        clearAvatarPresetId: true,
+        avatarPath: '/tmp/avatar.png',
+      );
+
+      expect(controller.userProfile?.location, 'Portland, OR');
+      expect(controller.userProfile?.avatarPresetId, isNull);
+      expect(controller.userProfile?.avatarPath, '/tmp/avatar.png');
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

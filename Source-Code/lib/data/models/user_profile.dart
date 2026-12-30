@@ -4,12 +4,24 @@ class UserProfile {
     required this.email,
     required this.phone,
     required this.createdAt,
+    this.bio = '',
+    this.location = '',
+    this.avatarPath,
+    this.avatarPresetId,
   });
 
   final String name;
   final String email;
   final String phone;
   final DateTime createdAt;
+  final String bio;
+  final String location;
+
+  /// Local file path to a photo chosen from Gallery or Camera.
+  final String? avatarPath;
+
+  /// Optional built-in Mendora avatar preset identifier.
+  final String? avatarPresetId;
 
   String get initials {
     final parts = name
@@ -20,5 +32,31 @@ class UserProfile {
     if (parts.isEmpty) return 'M';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  UserProfile copyWith({
+    String? name,
+    String? email,
+    String? phone,
+    DateTime? createdAt,
+    String? bio,
+    String? location,
+    String? avatarPath,
+    bool clearAvatarPath = false,
+    String? avatarPresetId,
+    bool clearAvatarPresetId = false,
+  }) {
+    return UserProfile(
+      name: name ?? this.name,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      createdAt: createdAt ?? this.createdAt,
+      bio: bio ?? this.bio,
+      location: location ?? this.location,
+      avatarPath: clearAvatarPath ? null : (avatarPath ?? this.avatarPath),
+      avatarPresetId: clearAvatarPresetId
+          ? null
+          : (avatarPresetId ?? this.avatarPresetId),
+    );
   }
 }

@@ -511,6 +511,45 @@ class MendoraController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateUserProfile({
+    required String name,
+    required String email,
+    required String phone,
+    String bio = '',
+    String location = '',
+    String? avatarPath,
+    bool clearAvatarPath = false,
+    String? avatarPresetId,
+    bool clearAvatarPresetId = false,
+  }) {
+    final existing = _userProfile;
+    if (existing == null) {
+      _userProfile = UserProfile(
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        bio: bio.trim(),
+        location: location.trim(),
+        avatarPath: clearAvatarPath ? null : avatarPath,
+        avatarPresetId: clearAvatarPresetId ? null : avatarPresetId,
+        createdAt: DateTime.now(),
+      );
+    } else {
+      _userProfile = existing.copyWith(
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        bio: bio.trim(),
+        location: location.trim(),
+        avatarPath: avatarPath,
+        clearAvatarPath: clearAvatarPath,
+        avatarPresetId: avatarPresetId,
+        clearAvatarPresetId: clearAvatarPresetId,
+      );
+    }
+    notifyListeners();
+  }
+
   void setExperienceLevel(ExperienceLevel level) {
     if (_experienceLevel == level) return;
     _experienceLevel = level;

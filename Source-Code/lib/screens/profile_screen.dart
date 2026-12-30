@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/formatters.dart';
 import '../state/mendora_controller.dart';
+import '../widgets/profile_avatar.dart';
+import 'edit_profile_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
@@ -74,31 +76,21 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: user != null
-                              ? Text(
-                                  user.initials,
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    color: theme.brightness == Brightness.dark
-                                        ? const Color(0xFF0F3D99)
-                                        : colors.primary,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.handyman_rounded,
-                                  color: theme.brightness == Brightness.dark
-                                      ? const Color(0xFF0F3D99)
-                                      : colors.primary,
-                                  size: 26,
+                        ProfileAvatar(
+                          initials: user?.initials ?? 'M',
+                          avatarPath: user?.avatarPath,
+                          avatarPresetId: user?.avatarPresetId,
+                          radius: 28,
+                          showEditBadge: true,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => EditProfileScreen(
+                                  controller: controller,
                                 ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -114,20 +106,85 @@ class ProfileScreen extends StatelessWidget {
                               ),
                               Text(
                                 user != null
-                                    ? '${user.email} • ${user.phone}'
+                                    ? '${user.email}${user.phone.isNotEmpty ? ' • ${user.phone}' : ''}'
                                     : '${controller.experienceLevel.label} level • Offline-ready',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.8),
+                                  color: Colors.white.withValues(alpha: 0.82),
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              if (user != null && user.location.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.location_on_outlined,
+                                        size: 13,
+                                        color:
+                                            Colors.white.withValues(alpha: 0.8),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Expanded(
+                                        child: Text(
+                                          user.location,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.82),
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => EditProfileScreen(
+                                  controller: controller,
+                                ),
+                              ),
+                            );
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF0F3D99),
+                            backgroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadii.pill),
+                            ),
+                          ),
+                          child: const Text('Edit'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
+                    if (user != null && user.bio.isNotEmpty) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          user.bio,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            height: 1.4,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -230,6 +287,27 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.manage_accounts_outlined,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Edit Profile'),
+                      subtitle: const Text(
+                        'Update photo, name, phone, location, and bio',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EditProfileScreen(
+                              controller: controller,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
                     if (user == null) ...[
                       ListTile(
                         leading: Icon(
