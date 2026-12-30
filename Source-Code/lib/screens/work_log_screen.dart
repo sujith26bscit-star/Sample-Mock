@@ -5,6 +5,7 @@ import '../core/utils/formatters.dart';
 import '../data/models/work_record.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/savings_breakdown_card.dart';
 import '../widgets/status_badge.dart';
 import 'add_work_sheet.dart';
 import 'guide_detail_screen.dart';
@@ -102,6 +103,11 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SavingsBreakdownCard(
+                          controller: controller,
+                          records: controller.workRecords,
                         ),
                         const SizedBox(height: AppSpacing.md),
                         SingleChildScrollView(
