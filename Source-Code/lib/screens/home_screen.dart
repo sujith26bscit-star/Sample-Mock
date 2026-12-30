@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_constants.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/mendora_logo.dart';
 import '../widgets/progress_summary_card.dart';
 import '../widgets/recommendation_card.dart';
 import 'guide_detail_screen.dart';
@@ -59,25 +60,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.primary.withValues(alpha: 0.22),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.build_circle_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
+                          const MendoraLogoMark(
+                            size: 42,
+                            inverted: true,
                           ),
                           const SizedBox(width: 12),
                           Expanded(

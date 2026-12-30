@@ -10,12 +10,14 @@ void main() {
 
     await tester.pumpWidget(MendoraApp(controller: controller));
 
-    // Splash renders branding
+    // Splash renders branding and logo mark
     expect(find.text('Mendora'), findsOneWidget);
     expect(find.text('Smart repair guidance. Track every fix.'), findsOneWidget);
+    expect(find.text('Preparing repair guides...'), findsOneWidget);
 
-    // Advance past splash navigation timer
-    await tester.pump(const Duration(milliseconds: 1500));
+    // Advance past animated splash navigation timer and fade transition
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
     // Home screen visible
