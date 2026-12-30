@@ -6,6 +6,7 @@ import '../data/services/auth_service.dart';
 import '../state/mendora_controller.dart';
 import '../widgets/mendora_logo.dart';
 import 'app_shell.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -104,56 +105,22 @@ class _LoginScreenState extends State<LoginScreen> {
     _navigateToShell();
   }
 
-  Future<void> _showResetPasswordDialog() async {
-    final resetController = TextEditingController(
-      text: _emailController.text.trim(),
-    );
-
-    final email = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Reset Password'),
-        content: TextField(
-          controller: resetController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Email Address',
-            hintText: 'alex@example.com',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = resetController.text.trim();
-              if (!_emailRegex.hasMatch(value)) return;
-              Navigator.of(dialogContext).pop(value);
-            },
-            child: const Text('Send Link'),
-          ),
-        ],
-      ),
-    );
-
-    resetController.dispose();
-    if (email == null || !mounted) return;
-
-    final result = await widget.controller.sendPasswordReset(email);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.success
-              ? (result.usedDemoFallback
-                  ? 'Password reset queued for $email (connect Firebase for live emails).'
-                  : 'Password reset link sent to $email.')
-              : (result.errorMessage ?? 'Could not send reset email.'),
+  Future<void> _openForgotPassword() async {
+    final returnedEmail = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => ForgotPasswordScreen(
+          controller: widget.controller,
+          initialEmail: _emailController.text.trim(),
         ),
       ),
     );
+    if (returnedEmail != null && returnedEmail.isNotEmpty && mounted) {
+      setState(() {
+        _emailController.text = returnedEmail;
+        _passwordController.clear();
+        _authError = null;
+      });
+    }
   }
 
   @override
@@ -360,7 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             TextButton(
-                              onPressed: _showResetPasswordDialog,
+                              onPressed: _openForgotPassword,
                               child: const Text('Forgot Password?'),
                             ),
                           ],

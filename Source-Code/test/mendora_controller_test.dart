@@ -186,6 +186,55 @@ void main() {
       expect(controller.userProfile?.email, 'jordan@mendora.app');
     });
 
+    test('completes forgot-password flow using email code verification', () async {
+      final sendUnknown = await controller.sendPasswordReset(
+        'missing@mendora.app',
+      );
+      expect(sendUnknown.success, isFalse);
+
+      final sendResult = await controller.sendPasswordReset(
+        FirebaseAuthService.demoEmail,
+      );
+      expect(sendResult.success, isTrue);
+      final code = sendResult.verificationCodePreview;
+      expect(code, isNotNull);
+      expect(code!.length, 6);
+
+      expect(
+        controller.verifyPasswordResetCode(
+          email: FirebaseAuthService.demoEmail,
+          code: '000000',
+        ),
+        isFalse,
+      );
+      expect(
+        controller.verifyPasswordResetCode(
+          email: FirebaseAuthService.demoEmail,
+          code: code,
+        ),
+        isTrue,
+      );
+
+      final reset = await controller.completePasswordReset(
+        email: FirebaseAuthService.demoEmail,
+        code: code,
+        newPassword: 'NewStrongPassword#1',
+      );
+      expect(reset.success, isTrue);
+
+      final oldLogin = await controller.signInWithEmail(
+        email: FirebaseAuthService.demoEmail,
+        password: FirebaseAuthService.demoPassword,
+      );
+      expect(oldLogin.success, isFalse);
+
+      final newLogin = await controller.signInWithEmail(
+        email: FirebaseAuthService.demoEmail,
+        password: 'NewStrongPassword#1',
+      );
+      expect(newLogin.success, isTrue);
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',

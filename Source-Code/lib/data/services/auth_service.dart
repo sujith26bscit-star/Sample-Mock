@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 
@@ -9,16 +11,19 @@ class AuthResult {
     this.user,
     this.errorMessage,
     this.usedDemoFallback = false,
+    this.verificationCodePreview,
   });
 
   factory AuthResult.success(
     UserProfile user, {
     bool usedDemoFallback = false,
+    String? verificationCodePreview,
   }) =>
       AuthResult._(
         success: true,
         user: user,
         usedDemoFallback: usedDemoFallback,
+        verificationCodePreview: verificationCodePreview,
       );
 
   factory AuthResult.failure(String message) =>
@@ -28,6 +33,10 @@ class AuthResult {
   final UserProfile? user;
   final String? errorMessage;
   final bool usedDemoFallback;
+
+  /// Only populated in offline demo mode so users can test the 6-digit
+  /// email-verification reset flow without an SMTP backend.
+  final String? verificationCodePreview;
 }
 
 abstract class AuthService {
@@ -50,6 +59,14 @@ abstract class AuthService {
 
   Future<AuthResult> sendPasswordResetEmail(String email);
 
+  bool verifyResetCode({required String email, required String code});
+
+  Future<AuthResult> completePasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+
   Future<void> signOut();
 }
 
@@ -68,6 +85,9 @@ class FirebaseAuthService implements AuthService {
   UserProfile? _sessionUser;
   final Map<String, ({UserProfile profile, String passwordTag})> _localUsers =
       {};
+  final Map<String, ({String code, DateTime expiresAt})> _pendingResetCodes =
+      {};
+  final Random _random = Random();
 
   @override
   bool get isFirebaseReady => _firebaseReady;
@@ -102,6 +122,21 @@ class FirebaseAuthService implements AuthService {
       // using the local demo fallback until Firebase is configured.
       _firebaseReady = false;
     }
+  }
+
+  void _ensureDemoUserSeeded() {
+    _localUsers.putIfAbsent(
+      demoEmail,
+      () => (
+        profile: UserProfile(
+          name: demoName,
+          email: demoEmail,
+          phone: demoPhone,
+          createdAt: DateTime.now(),
+        ),
+        passwordTag: _tag(demoPassword),
+      ),
+    );
   }
 
   @override
@@ -141,18 +176,7 @@ class FirebaseAuthService implements AuthService {
       }
     }
 
-    // Local fallback when Firebase config files are not yet added.
-    if (normalizedEmail == demoEmail && password == demoPassword) {
-      final profile = UserProfile(
-        name: demoName,
-        email: demoEmail,
-        phone: demoPhone,
-        createdAt: DateTime.now(),
-      );
-      _sessionUser = profile;
-      return AuthResult.success(profile, usedDemoFallback: true);
-    }
-
+    _ensureDemoUserSeeded();
     final registered = _localUsers[normalizedEmail];
     if (registered != null && registered.passwordTag == _tag(password)) {
       _sessionUser = registered.profile;
@@ -206,6 +230,7 @@ class FirebaseAuthService implements AuthService {
       }
     }
 
+    _ensureDemoUserSeeded();
     if (_localUsers.containsKey(normalizedEmail)) {
       return AuthResult.failure('An account with this email already exists.');
     }
@@ -249,15 +274,69 @@ class FirebaseAuthService implements AuthService {
       }
     }
 
-    return AuthResult.success(
-      UserProfile(
-        name: _nameFromEmail(normalizedEmail),
-        email: normalizedEmail,
-        phone: '',
-        createdAt: DateTime.now(),
-      ),
-      usedDemoFallback: true,
+    _ensureDemoUserSeeded();
+    if (!_localUsers.containsKey(normalizedEmail)) {
+      return AuthResult.failure(
+        'No account found for $normalizedEmail. Try demo@mendora.app or register first.',
+      );
+    }
+
+    final code = (100000 + _random.nextInt(900000)).toString();
+    _pendingResetCodes[normalizedEmail] = (
+      code: code,
+      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
     );
+
+    return AuthResult.success(
+      _localUsers[normalizedEmail]!.profile,
+      usedDemoFallback: true,
+      verificationCodePreview: code,
+    );
+  }
+
+  @override
+  bool verifyResetCode({required String email, required String code}) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final entry = _pendingResetCodes[normalizedEmail];
+    if (entry == null) return false;
+    if (DateTime.now().isAfter(entry.expiresAt)) {
+      _pendingResetCodes.remove(normalizedEmail);
+      return false;
+    }
+    return entry.code == code.trim();
+  }
+
+  @override
+  Future<AuthResult> completePasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+
+    if (!verifyResetCode(email: normalizedEmail, code: code)) {
+      return AuthResult.failure(
+        'Invalid or expired verification code. Please request a new code.',
+      );
+    }
+
+    if (newPassword.length < 8) {
+      return AuthResult.failure('Password must be at least 8 characters.');
+    }
+
+    _ensureDemoUserSeeded();
+    final existing = _localUsers[normalizedEmail];
+    if (existing == null) {
+      return AuthResult.failure('No account found for that email.');
+    }
+
+    _localUsers[normalizedEmail] = (
+      profile: existing.profile,
+      passwordTag: _tag(newPassword),
+    );
+    _pendingResetCodes.remove(normalizedEmail);
+
+    return AuthResult.success(existing.profile, usedDemoFallback: true);
   }
 
   @override
