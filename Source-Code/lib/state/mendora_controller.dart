@@ -43,6 +43,7 @@ class MendoraController extends ChangeNotifier {
   final Map<String, Set<String>> _checkedToolsByGuide = {};
 
   String _searchQuery = '';
+  String? _categoryFilter;
   RepairDifficulty? _difficultyFilter;
   bool _isDarkMode = false;
   bool _safetyRemindersEnabled = true;
@@ -86,7 +87,12 @@ class MendoraController extends ChangeNotifier {
   }
 
   String get searchQuery => _searchQuery;
+  String? get categoryFilter => _categoryFilter;
   RepairDifficulty? get difficultyFilter => _difficultyFilter;
+  bool get hasActiveFilters =>
+      _searchQuery.trim().isNotEmpty ||
+      _categoryFilter != null ||
+      _difficultyFilter != null;
   bool get isDarkMode => _isDarkMode;
   bool get safetyRemindersEnabled => _safetyRemindersEnabled;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
@@ -124,6 +130,9 @@ class MendoraController extends ChangeNotifier {
   List<RepairRecommendation> get filteredRecommendations {
     final query = _searchQuery.trim().toLowerCase();
     final filtered = _recommendations.where((rec) {
+      if (_categoryFilter != null && rec.topicId != _categoryFilter) {
+        return false;
+      }
       if (_difficultyFilter != null && rec.difficulty != _difficultyFilter) {
         return false;
       }
@@ -133,7 +142,19 @@ class MendoraController extends ChangeNotifier {
       final matchesTitle = rec.title.toLowerCase().contains(query);
       final matchesSummary = rec.summary.toLowerCase().contains(query);
       final matchesTags = rec.tags.any((t) => t.toLowerCase().contains(query));
-      return matchesTitle || matchesSummary || matchesTopic || matchesTags;
+      final matchesTools =
+          rec.tools.any((t) => t.toLowerCase().contains(query));
+      final matchesSteps = rec.steps.any(
+        (s) =>
+            s.title.toLowerCase().contains(query) ||
+            s.instruction.toLowerCase().contains(query),
+      );
+      return matchesTitle ||
+          matchesSummary ||
+          matchesTopic ||
+          matchesTags ||
+          matchesTools ||
+          matchesSteps;
     }).toList();
 
     filtered.sort((a, b) {
@@ -210,9 +231,29 @@ class MendoraController extends ChangeNotifier {
     return (done / rec.steps.length).clamp(0.0, 1.0);
   }
 
+  List<LocalRepairShop> get filteredLocalRepairs {
+    final query = _searchQuery.trim().toLowerCase();
+    return _localRepairs.where((shop) {
+      if (_categoryFilter != null &&
+          !shop.categoryIds.contains(_categoryFilter)) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return shop.name.toLowerCase().contains(query) ||
+          shop.specialty.toLowerCase().contains(query) ||
+          shop.neighborhood.toLowerCase().contains(query);
+    }).toList();
+  }
+
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setCategoryFilter(String? topicId) {
+    if (_categoryFilter == topicId) return;
+    _categoryFilter = topicId;
     notifyListeners();
   }
 
@@ -224,6 +265,7 @@ class MendoraController extends ChangeNotifier {
 
   void clearFilters() {
     _searchQuery = '';
+    _categoryFilter = null;
     _difficultyFilter = null;
     notifyListeners();
   }
@@ -677,6 +719,7 @@ class MendoraController extends ChangeNotifier {
 
   void resetProgress() {
     _searchQuery = '';
+    _categoryFilter = null;
     _difficultyFilter = null;
     _loadInitialData();
     notifyListeners();

@@ -101,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final colors = theme.colorScheme;
         final topics = controller.topics;
         final recommendations = controller.filteredRecommendations;
+        final filteredShops = controller.filteredLocalRepairs;
         final activeGuide = _activeRecommendation(controller);
 
         return SafeArea(
@@ -300,8 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                       // Local repair shops preview (Firebase / Firestore)
-                      if (controller.searchQuery.isEmpty &&
-                          controller.localRepairs.isNotEmpty) ...[
+                      if (filteredShops.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -321,11 +321,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 112,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            itemCount: controller.localRepairs.take(4).length,
+                            itemCount: filteredShops.take(4).length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(width: 10),
                             itemBuilder: (context, index) {
-                              final shop = controller.localRepairs[index];
+                              final shop = filteredShops[index];
                               return SizedBox(
                                 width: 224,
                                 child: Card(
@@ -451,12 +451,50 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
+                      // Category filter chips
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
                             ChoiceChip(
-                              label: const Text('All'),
+                              label: const Text('All Categories'),
+                              selected: controller.categoryFilter == null,
+                              onSelected: (_) =>
+                                  controller.setCategoryFilter(null),
+                            ),
+                            const SizedBox(width: 8),
+                            for (final topic in topics) ...[
+                              ChoiceChip(
+                                avatar: Icon(
+                                  topic.icon,
+                                  size: 16,
+                                  color: controller.categoryFilter == topic.id
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
+                                label: Text(topic.name),
+                                selected:
+                                    controller.categoryFilter == topic.id,
+                                onSelected: (_) =>
+                                    controller.setCategoryFilter(
+                                  controller.categoryFilter == topic.id
+                                      ? null
+                                      : topic.id,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      // Difficulty filter chips + Clear All
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            ChoiceChip(
+                              label: const Text('All Levels'),
                               selected: controller.difficultyFilter == null,
                               onSelected: (_) =>
                                   controller.setDifficultyFilter(null),
@@ -468,13 +506,43 @@ class _HomeScreenState extends State<HomeScreen> {
                                 selected:
                                     controller.difficultyFilter == difficulty,
                                 onSelected: (_) =>
-                                    controller.setDifficultyFilter(difficulty),
+                                    controller.setDifficultyFilter(
+                                  controller.difficultyFilter == difficulty
+                                      ? null
+                                      : difficulty,
+                                ),
                               ),
                               const SizedBox(width: 8),
                             ],
+                            if (controller.hasActiveFilters)
+                              ActionChip(
+                                avatar: Icon(
+                                  Icons.filter_alt_off_outlined,
+                                  size: 16,
+                                  color: colors.primary,
+                                ),
+                                label: const Text('Clear Filters'),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  controller.clearFilters();
+                                },
+                              ),
                           ],
                         ),
                       ),
+                      if (controller.hasActiveFilters) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Showing ${recommendations.length} matching '
+                          '${recommendations.length == 1 ? 'guide' : 'guides'}'
+                          '${controller.categoryFilter != null ? ' in ${controller.topicById(controller.categoryFilter!).name}' : ''}'
+                          '${controller.difficultyFilter != null ? ' • ${controller.difficultyFilter!.label}' : ''}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -82,6 +82,34 @@ void main() {
       controller.setSearchQuery('faucet');
       expect(controller.filteredRecommendations.length, 1);
       expect(controller.filteredRecommendations.first.id, 'rec-leaky-faucet');
+      expect(controller.hasActiveFilters, isTrue);
+
+      controller.setSearchQuery('');
+      controller.setCategoryFilter('laptop');
+      expect(
+        controller.filteredRecommendations.every((r) => r.topicId == 'laptop'),
+        isTrue,
+      );
+      expect(
+        controller.filteredLocalRepairs
+            .every((s) => s.categoryIds.contains('laptop')),
+        isTrue,
+      );
+
+      controller.setDifficultyFilter(RepairDifficulty.moderate);
+      expect(controller.filteredRecommendations.length, 1);
+      expect(controller.filteredRecommendations.first.id, 'rec-laptop-overheat');
+
+      controller.clearFilters();
+      expect(controller.hasActiveFilters, isFalse);
+
+      // Tool-level search match
+      controller.setSearchQuery('toothpick');
+      expect(
+        controller.filteredRecommendations
+            .any((r) => r.id == 'rec-mobile-charging-port'),
+        isTrue,
+      );
 
       controller.setSearchQuery('');
       controller.setDifficultyFilter(RepairDifficulty.advanced);
