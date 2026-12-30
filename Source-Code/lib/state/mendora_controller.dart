@@ -54,6 +54,8 @@ class MendoraController extends ChangeNotifier {
 
   final Map<String, Set<String>> _completedStepsByGuide = {};
   final Map<String, Set<String>> _checkedToolsByGuide = {};
+  final Set<String> _favoriteGuideIds = {};
+  final Set<String> _favoriteShopIds = {};
 
   String _searchQuery = '';
   String? _categoryFilter;
@@ -72,11 +74,16 @@ class MendoraController extends ChangeNotifier {
 
     _completedStepsByGuide.clear();
     _checkedToolsByGuide.clear();
+    _favoriteGuideIds.clear();
+    _favoriteShopIds.clear();
 
-    // Sync initial step progress with seeded work records.
+    // Sync initial step progress and favorites with seeded work records.
     for (final record in _workRecords) {
       final recId = record.recommendationId;
       if (recId == null) continue;
+      if (record.status == RepairStatus.saved) {
+        _favoriteGuideIds.add(recId);
+      }
       final rec = recommendationById(recId);
       if (rec == null) continue;
       if (record.status == RepairStatus.completed) {
@@ -231,7 +238,32 @@ class MendoraController extends ChangeNotifier {
   }
 
   bool isSaved(String recommendationId) {
-    return statusForRecommendation(recommendationId) == RepairStatus.saved;
+    return _favoriteGuideIds.contains(recommendationId) ||
+        statusForRecommendation(recommendationId) == RepairStatus.saved;
+  }
+
+  bool isGuideFavorite(String recommendationId) =>
+      _favoriteGuideIds.contains(recommendationId);
+
+  bool isShopFavorite(String shopId) => _favoriteShopIds.contains(shopId);
+
+  List<RepairRecommendation> get favoriteGuides => _recommendations
+      .where((r) => _favoriteGuideIds.contains(r.id))
+      .toList();
+
+  List<LocalRepairShop> get favoriteShops =>
+      _localRepairs.where((s) => _favoriteShopIds.contains(s.id)).toList();
+
+  int get totalFavoritesCount =>
+      favoriteGuides.length + favoriteShops.length;
+
+  void toggleFavoriteShop(String shopId) {
+    if (_favoriteShopIds.contains(shopId)) {
+      _favoriteShopIds.remove(shopId);
+    } else {
+      _favoriteShopIds.add(shopId);
+    }
+    notifyListeners();
   }
 
   Set<String> completedStepsFor(String recommendationId) {
@@ -388,28 +420,27 @@ class MendoraController extends ChangeNotifier {
 
   void toggleSaveRecommendation(RepairRecommendation rec) {
     final existing = recordForRecommendation(rec.id);
-    if (existing == null) {
-      _workRecords.add(
-        WorkRecord(
-          id: 'wrk-${rec.id}',
-          recommendationId: rec.id,
-          topicId: rec.topicId,
-          title: rec.title,
-          status: RepairStatus.saved,
-          durationMinutes: rec.estimatedMinutes,
-          costSaved: rec.estimatedSavings,
-          updatedAt: DateTime.now(),
-        ),
-      );
-    } else if (existing.status == RepairStatus.saved) {
-      _workRecords.removeWhere((r) => r.id == existing.id);
+    if (_favoriteGuideIds.contains(rec.id)) {
+      _favoriteGuideIds.remove(rec.id);
+      if (existing != null && existing.status == RepairStatus.saved) {
+        _workRecords.removeWhere((r) => r.id == existing.id);
+      }
     } else {
-      _replaceRecord(
-        existing.copyWith(
-          status: RepairStatus.saved,
-          updatedAt: DateTime.now(),
-        ),
-      );
+      _favoriteGuideIds.add(rec.id);
+      if (existing == null) {
+        _workRecords.add(
+          WorkRecord(
+            id: 'wrk-${rec.id}',
+            recommendationId: rec.id,
+            topicId: rec.topicId,
+            title: rec.title,
+            status: RepairStatus.saved,
+            durationMinutes: rec.estimatedMinutes,
+            costSaved: rec.estimatedSavings,
+            updatedAt: DateTime.now(),
+          ),
+        );
+      }
     }
     notifyListeners();
   }

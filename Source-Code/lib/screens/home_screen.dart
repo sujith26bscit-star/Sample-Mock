@@ -9,6 +9,7 @@ import '../widgets/mendora_logo.dart';
 import '../widgets/progress_summary_card.dart';
 import '../widgets/recommendation_card.dart';
 import 'add_work_sheet.dart';
+import 'favorites_screen.dart';
 import 'guide_detail_screen.dart';
 import 'local_repairs_screen.dart';
 import 'submit_recommendation_screen.dart';
@@ -146,33 +147,50 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(AppRadii.pill),
-                              border: Border.all(color: colors.outline),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.verified_outlined,
-                                  size: 14,
-                                  color: colors.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${controller.recommendations.length} guides',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w700,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => FavoritesScreen(
+                                    controller: controller,
                                   ),
                                 ),
-                              ],
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.pill),
+                                border: Border.all(color: colors.outline),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    controller.totalFavoritesCount > 0
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
+                                    size: 14,
+                                    color: controller.totalFavoritesCount > 0
+                                        ? const Color(0xFFE11D48)
+                                        : colors.primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${controller.totalFavoritesCount} saved',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -594,6 +612,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         recommendation: rec,
                         topic: topic,
                         status: controller.statusForRecommendation(rec.id),
+                        isFavorite: controller.isGuideFavorite(rec.id),
                         stepProgress: controller.stepProgressFor(rec),
                         onTap: () => _openGuide(rec),
                         onToggleSave: () =>

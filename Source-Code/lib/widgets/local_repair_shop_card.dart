@@ -12,6 +12,8 @@ class LocalRepairShopCard extends StatelessWidget {
     required this.onCall,
     required this.onDirections,
     required this.onLogVisit,
+    this.isFavorite = false,
+    this.onToggleFavorite,
   });
 
   final LocalRepairShop shop;
@@ -19,6 +21,8 @@ class LocalRepairShopCard extends StatelessWidget {
   final VoidCallback onCall;
   final VoidCallback onDirections;
   final VoidCallback onLogVisit;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -112,31 +116,53 @@ class LocalRepairShopCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: shop.isOpenNow
-                        ? (isDark
-                            ? const Color(0xFF0D3B26)
-                            : AppColors.successSoft)
-                        : colors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                  ),
-                  child: Text(
-                    shop.isOpenNow ? 'Open' : 'Closed',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: shop.isOpenNow
-                          ? (isDark
-                              ? const Color(0xFF6CE9A6)
-                              : AppColors.success)
-                          : colors.onSurfaceVariant,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: shop.isOpenNow
+                            ? (isDark
+                                ? const Color(0xFF0D3B26)
+                                : AppColors.successSoft)
+                            : colors.surfaceContainer,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Text(
+                        shop.isOpenNow ? 'Open' : 'Closed',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: shop.isOpenNow
+                              ? (isDark
+                                  ? const Color(0xFF6CE9A6)
+                                  : AppColors.success)
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (onToggleFavorite != null)
+                      IconButton(
+                        tooltip: isFavorite
+                            ? 'Remove favorite'
+                            : 'Save to favorites',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onToggleFavorite,
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 20,
+                          color: isFavorite
+                              ? const Color(0xFFE11D48)
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

@@ -474,6 +474,9 @@ class _LocalRepairsScreenState extends State<LocalRepairsScreen> {
                         return LocalRepairShopCard(
                           shop: shop,
                           categoryLabels: labels,
+                          isFavorite: controller.isShopFavorite(shop.id),
+                          onToggleFavorite: () =>
+                              controller.toggleFavoriteShop(shop.id),
                           onCall: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(

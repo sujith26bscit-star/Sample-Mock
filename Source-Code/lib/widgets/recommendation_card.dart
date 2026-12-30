@@ -16,11 +16,13 @@ class RecommendationCard extends StatelessWidget {
     required this.onTap,
     required this.onToggleSave,
     this.status,
+    this.isFavorite,
   });
 
   final RepairRecommendation recommendation;
   final RepairTopic topic;
   final RepairStatus? status;
+  final bool? isFavorite;
   final double stepProgress;
   final VoidCallback onTap;
   final VoidCallback onToggleSave;
@@ -29,7 +31,7 @@ class RecommendationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isSaved = status == RepairStatus.saved;
+    final isSaved = isFavorite ?? (status == RepairStatus.saved);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -80,13 +82,17 @@ class RecommendationCard extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: onToggleSave,
-                    tooltip: isSaved ? 'Remove bookmark' : 'Save guide',
+                    tooltip: isSaved
+                        ? 'Remove from favorites'
+                        : 'Save to favorites',
                     visualDensity: VisualDensity.compact,
                     icon: Icon(
                       isSaved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: isSaved ? colors.primary : colors.onSurfaceVariant,
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: isSaved
+                          ? const Color(0xFFE11D48)
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 ],

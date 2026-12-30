@@ -443,6 +443,26 @@ void main() {
       locController.dispose();
     });
 
+    test('saves and removes favorite repair guides and local shops', () {
+      final initialFavs = controller.totalFavoritesCount;
+      final guide = controller.recommendationById('rec-mobile-charging-port')!;
+      final shop = controller.localRepairs.first;
+
+      controller.toggleSaveRecommendation(guide);
+      controller.toggleFavoriteShop(shop.id);
+
+      expect(controller.isGuideFavorite(guide.id), isTrue);
+      expect(controller.isShopFavorite(shop.id), isTrue);
+      expect(controller.totalFavoritesCount, initialFavs + 2);
+
+      controller.toggleSaveRecommendation(guide);
+      controller.toggleFavoriteShop(shop.id);
+
+      expect(controller.isGuideFavorite(guide.id), isFalse);
+      expect(controller.isShopFavorite(shop.id), isFalse);
+      expect(controller.totalFavoritesCount, initialFavs);
+    });
+
     test('resetProgress restores initial seeded state', () {
       controller.addCustomWork(
         title: 'Temporary test repair',
